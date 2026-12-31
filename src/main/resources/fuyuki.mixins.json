@@ -1,0 +1,28 @@
+{
+  "required": true,
+  "package": "dev.fuyuki.client.mixin",
+  "plugin": "dev.fuyuki.client.FuyukiMixinPlugin",
+  "compatibilityLevel": "${java}",
+  "client": [
+    "BlockEntityRenderDispatcherMixin",
+    "ClientTelemetryManagerMixin",
+    "CloudsMixin",
+    "EntityRenderDispatcherMixin",
+    "EntityShadowMixin",
+    "FogRendererMixin",
+    "FramerateLimitMixin",
+    "GuiMixin",
+    "KeyboardHandlerMixin",
+    "LeavesBlockMixin",
+    "MinecraftMixin",
+    "MthMixin",
+    "ParticleEngineMixin",
+    "SkyMixin",
+    "ToastMixin",
+    "VideoSettingsScreenMixin",
+    "WeatherMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

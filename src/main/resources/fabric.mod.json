@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "${id}",
+  "version": "${version}",
+  "name": "${name}",
+  "description": "Lightweight all-in-one optimization client for PC and Pojav/MojoLauncher. Real FPS boosts, clutter toggles, and a clean frost UI.",
+  "authors": [
+    "sparkynox"
+  ],
+  "contact": {
+    "sources": "https://github.com/sparkynox/Fuyuki-Client",
+    "issues": "https://github.com/sparkynox/Fuyuki-Client/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/fuyuki/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.fuyuki.client.FuyukiClient"
+    ]
+  },
+  "mixins": [
+    "fuyuki.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${minecraft}",
+    "java": ">=${java_major}"
+  }
+}
