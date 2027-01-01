@@ -3,7 +3,6 @@ package dev.fuyuki.client.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.fuyuki.client.FuyukiClient;
-import dev.fuyuki.client.core.PlatformInfo;
 import net.fabricmc.loader.api.FabricLoader;
 import org.lwjgl.glfw.GLFW;
 
@@ -22,7 +21,7 @@ public final class FuyukiConfig {
 
     private static FuyukiConfig instance = new FuyukiConfig();
 
-    public Preset preset = Preset.POTATO;
+    public Preset preset = Preset.COMPETITIVE;
     public boolean autoMaxBoost = true;
     public boolean autoMaxBoostApplied = false;
 
@@ -31,7 +30,7 @@ public final class FuyukiConfig {
 
     // Performance & stability
     public boolean lazyLunoEngine = true;
-    public boolean dynamicStabilizer = false;
+    public boolean dynamicStabilizer = true;
     public boolean throttleAnimateTicks = true;
     public boolean throttleLightmap = true;
     public boolean disableMusicTick = false;
@@ -39,43 +38,43 @@ public final class FuyukiConfig {
     public int unfocusedFps = UNLIMITED_FPS;
 
     // Rendering & visuals
-    public boolean fullBright = false;
+    public boolean fullBright = true;
     public boolean disableAnimations = true;
     public boolean cullLeaves = true;
     public boolean entityShadows = false;
-    public boolean disableGlint = false;
-    public boolean disableViewBob = false;
+    public boolean disableGlint = true;
+    public boolean disableViewBob = true;
     public boolean decorCull = true;
-    public int decorMaxDistance = 24;
+    public int decorMaxDistance = 22;
 
     // Distance & wall occlusion culling
     public boolean occlusionCull = true;
     public boolean cullPlayersBehindWalls = false;
     public boolean entityDistanceCull = true;
     public int entityMaxDistance = 40;
-    public int itemEntityMaxDistance = 20;
+    public int itemEntityMaxDistance = 18;
     public int armorStandMaxDistance = 24;
     public int displayMaxDistance = 24;
     public boolean nameTagCull = true;
     public int nameTagMaxDistance = 20;
     public boolean blockEntityDistanceCull = true;
-    public int blockEntityMaxDistance = 40;
+    public int blockEntityMaxDistance = 36;
     public boolean signTextCull = true;
-    public int signTextMaxDistance = 14;
-    public boolean hideBeaconBeams = false;
+    public int signTextMaxDistance = 12;
+    public boolean hideBeaconBeams = true;
 
     // Trash, particles & clutter removal
     public boolean disableParticles = false;
-    public int maxParticles = 400;
+    public int maxParticles = 240;
     public boolean dropWeatherParticles = true;
     public boolean dropSmokeParticles = true;
-    public boolean dropExplosionParticles = false;
-    public boolean dropBreakParticles = false;
+    public boolean dropExplosionParticles = true;
+    public boolean dropBreakParticles = true;
     public boolean dropAmbientParticles = true;
     public boolean disableTerrainFog = true;
-    public boolean disableWeatherRender = false;
+    public boolean disableWeatherRender = true;
     public boolean disableClouds = true;
-    public boolean disableSkyExtras = false;
+    public boolean disableSkyExtras = true;
     public boolean disableTelemetry = true;
     public boolean disableTutorialToasts = true;
     public boolean disableRecipeToasts = true;
@@ -130,7 +129,7 @@ public final class FuyukiConfig {
         }
 
         instance = new FuyukiConfig();
-        instance.applyPreset(PlatformInfo.isMobileLauncher() ? Preset.POTATO : Preset.BALANCED);
+        instance.applyPreset(Preset.COMPETITIVE);
         save();
     }
 
@@ -344,7 +343,7 @@ public final class FuyukiConfig {
     }
 
     public void sanitize() {
-        if (preset == null) preset = Preset.BALANCED;
+        if (preset == null) preset = Preset.COMPETITIVE;
         if (videoBackup == null) videoBackup = new VideoBackup();
         entityMaxDistance = clamp(entityMaxDistance, 12, 160);
         itemEntityMaxDistance = clamp(itemEntityMaxDistance, 6, 96);
