@@ -1,11 +1,13 @@
 package dev.fuyuki.client.mixin;
 
 import dev.fuyuki.client.config.FuyukiConfig;
+import dev.fuyuki.client.core.DynamicStabilizer;
 import dev.fuyuki.client.core.TrashRules;
 import net.minecraft.client.Camera;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.TerrainParticle;
 import net.minecraft.core.particles.ParticleOptions;
 //? if >=1.21.9 {
 /*import net.minecraft.client.particle.ParticleGroup;
@@ -93,6 +95,25 @@ public abstract class ParticleEngineMixin {
     }
     //?}
 
+    @Inject(method = "add", at = @At("HEAD"), cancellable = true)
+    private void fuyuki$capAndFilterDirectAdd(Particle particle, CallbackInfo ci) {
+        FuyukiConfig cfg = FuyukiConfig.get();
+        if (cfg.disableParticles) {
+            ci.cancel();
+            return;
+        }
+        if (cfg.dropBreakParticles && particle instanceof TerrainParticle) {
+            ci.cancel();
+            return;
+        }
+        int cap = DynamicStabilizer.effectiveParticleCap(cfg.maxParticles);
+        if (cap <= 0 || fuyuki$activeCount >= cap) {
+            ci.cancel();
+            return;
+        }
+        fuyuki$activeCount++;
+    }
+
     @Inject(method = "createParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)Lnet/minecraft/client/particle/Particle;",
             at = @At("HEAD"), cancellable = true)
     private void fuyuki$filterParticle(
@@ -102,8 +123,6 @@ public abstract class ParticleEngineMixin {
     ) {
         if (FuyukiConfig.get().disableParticles || TrashRules.shouldDropParticle(options, fuyuki$activeCount)) {
             cir.setReturnValue(null);
-            return;
         }
-        fuyuki$activeCount++;
     }
 }

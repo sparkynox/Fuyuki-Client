@@ -2,7 +2,10 @@ package dev.fuyuki.client.mixin;
 
 import dev.fuyuki.client.config.FuyukiConfig;
 //? if >=1.21.2 {
-/*import net.minecraft.client.renderer.WeatherEffectRenderer;
+/*import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.WeatherEffectRenderer;
+import net.minecraft.server.level.ParticleStatus;
 //? if >=1.21.9 {
 import net.minecraft.client.renderer.state.WeatherRenderState;
 //?}
@@ -14,6 +17,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 *///?} else {
+import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 //?}
@@ -44,6 +48,20 @@ public abstract class WeatherMixin {
         if (FuyukiConfig.get().disableWeatherRender) ci.cancel();
     }
     //?}
+
+    //? if >=1.21.11 {
+    @Inject(method = "tickRainParticles", at = @At("HEAD"), cancellable = true)
+    private void fuyuki$skipRainTick(ClientLevel level, Camera camera, int ticks, ParticleStatus status, int radius, CallbackInfo ci) {
+        FuyukiConfig cfg = FuyukiConfig.get();
+        if (cfg.disableWeatherRender || cfg.dropWeatherParticles || cfg.disableParticles) ci.cancel();
+    }
+    //?} else {
+    @Inject(method = "tickRainParticles", at = @At("HEAD"), cancellable = true)
+    private void fuyuki$skipRainTick(ClientLevel level, Camera camera, int ticks, ParticleStatus status, CallbackInfo ci) {
+        FuyukiConfig cfg = FuyukiConfig.get();
+        if (cfg.disableWeatherRender || cfg.dropWeatherParticles || cfg.disableParticles) ci.cancel();
+    }
+    //?}
 }
 *///?} else {
 @Mixin(LevelRenderer.class)
@@ -54,6 +72,12 @@ public abstract class WeatherMixin {
             CallbackInfo ci
     ) {
         if (FuyukiConfig.get().disableWeatherRender) ci.cancel();
+    }
+
+    @Inject(method = "tickRain", at = @At("HEAD"), cancellable = true)
+    private void fuyuki$skipRainTick(Camera camera, CallbackInfo ci) {
+        FuyukiConfig cfg = FuyukiConfig.get();
+        if (cfg.disableWeatherRender || cfg.dropWeatherParticles || cfg.disableParticles) ci.cancel();
     }
 }
 //?}

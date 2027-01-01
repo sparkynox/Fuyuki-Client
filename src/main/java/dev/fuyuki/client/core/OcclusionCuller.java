@@ -9,16 +9,17 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Budgeted zero-allocation voxel ray-march occlusion culler.
- * Caps fresh ray checks per frame so fast movement never causes frame spikes.
+ * Budgeted fail-open voxel ray-march occlusion culler.
+ * Uses 5-point bounding-box sampling, <=0.85-block step size, and always fails open
+ * (returns visible) when the per-frame ray budget is exhausted so entities never stay stuck hidden.
  */
 public final class OcclusionCuller {
     private static final int CACHE_SIZE = 1024;
     private static final int CACHE_MASK = CACHE_SIZE - 1;
-    private static final long TTL_NS = 120_000_000L;
-    private static final int MAX_RAYS_PER_FRAME = 4;
-    private static final double MIN_CULL_DIST_SQ = 25.0; // Never occlude within 5 blocks.
-    private static final double MAX_RAY_DIST = 56.0;
+    private static final long TTL_NS = 100_000_000L;
+    private static final int MAX_RAYS_PER_FRAME = 6;
+    private static final double MIN_CULL_DIST_SQ = 25.0;
+    private static final double MAX_RAY_DIST = 52.0;
 
     private static final long[] KEYS = new long[CACHE_SIZE];
     private static final long[] EXPIRES = new long[CACHE_SIZE];
@@ -55,12 +56,12 @@ public final class OcclusionCuller {
         long key = ((long) entity.getId() & 0xFFFFFFFFL) | (1L << 62);
         long now = System.nanoTime();
         int slot = mix(key) & CACHE_MASK;
-        boolean hasEntry = KEYS[slot] == key && EXPIRES[slot] != 0L;
-        if (hasEntry && now < EXPIRES[slot]) {
+        if (KEYS[slot] == key && now < EXPIRES[slot]) {
             return HIDDEN[slot] == 1;
         }
+        // Fail open when budget is spent so a peeking mob never stays stuck invisible.
         if (raysLeftThisFrame <= 0) {
-            return hasEntry && HIDDEN[slot] == 1;
+            return false;
         }
         raysLeftThisFrame--;
 
@@ -69,10 +70,12 @@ public final class OcclusionCuller {
         double cy = (box.minY + box.maxY) * 0.5;
         double cz = (box.minZ + box.maxZ) * 0.5;
 
-        // Probe 3 vertical points (center, head, feet) — fast and keeps peeked entities visible.
+        // 5-point bounding-box test (center, top, bottom, and opposite side corners).
         boolean hidden = isBlocked(level, camX, camY, camZ, cx, cy, cz)
-                && isBlocked(level, camX, camY, camZ, cx, box.maxY - 0.1, cz)
-                && isBlocked(level, camX, camY, camZ, cx, box.minY + 0.15, cz);
+                && isBlocked(level, camX, camY, camZ, cx, box.maxY - 0.08, cz)
+                && isBlocked(level, camX, camY, camZ, cx, box.minY + 0.1, cz)
+                && isBlocked(level, camX, camY, camZ, box.minX + 0.05, cy, box.minZ + 0.05)
+                && isBlocked(level, camX, camY, camZ, box.maxX - 0.05, cy, box.maxZ - 0.05);
 
         KEYS[slot] = key;
         EXPIRES[slot] = now + TTL_NS;
@@ -97,18 +100,19 @@ public final class OcclusionCuller {
         long key = pos.asLong();
         long now = System.nanoTime();
         int slot = mix(key) & CACHE_MASK;
-        boolean hasEntry = KEYS[slot] == key && EXPIRES[slot] != 0L;
-        if (hasEntry && now < EXPIRES[slot]) {
+        if (KEYS[slot] == key && now < EXPIRES[slot]) {
             return HIDDEN[slot] == 1;
         }
         if (raysLeftThisFrame <= 0) {
-            return hasEntry && HIDDEN[slot] == 1;
+            return false;
         }
         raysLeftThisFrame--;
 
         boolean hidden = isBlocked(level, camPos.x, camPos.y, camPos.z, tx, ty, tz)
                 && isBlocked(level, camPos.x, camPos.y, camPos.z, tx, pos.getY() + 0.92, tz)
-                && isBlocked(level, camPos.x, camPos.y, camPos.z, tx, pos.getY() + 0.08, tz);
+                && isBlocked(level, camPos.x, camPos.y, camPos.z, tx, pos.getY() + 0.08, tz)
+                && isBlocked(level, camPos.x, camPos.y, camPos.z, pos.getX() + 0.08, ty, pos.getZ() + 0.08)
+                && isBlocked(level, camPos.x, camPos.y, camPos.z, pos.getX() + 0.92, ty, pos.getZ() + 0.92);
 
         KEYS[slot] = key;
         EXPIRES[slot] = now + TTL_NS;
@@ -119,10 +123,7 @@ public final class OcclusionCuller {
     private static void syncLevel(ClientLevel level) {
         if (level != lastLevel) {
             lastLevel = level;
-            for (int i = 0; i < CACHE_SIZE; i++) {
-                EXPIRES[i] = 0L;
-                HIDDEN[i] = 0;
-            }
+            clearCache();
         }
     }
 
@@ -131,10 +132,10 @@ public final class OcclusionCuller {
         double dy = y1 - y0;
         double dz = z1 - z0;
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (len < 1.5) return false;
+        if (len < 1.4) return false;
 
-        // 1.0-block step capped at 36 samples stops movement lag spikes on mobile CPUs.
-        int steps = Math.min(36, (int) Math.ceil(len));
+        // Guarantee step size <= 0.85 blocks so 1-block walls are never jumped over.
+        int steps = Math.min(64, (int) Math.ceil(len / 0.85));
         double inv = 1.0 / steps;
         double sx = dx * inv;
         double sy = dy * inv;

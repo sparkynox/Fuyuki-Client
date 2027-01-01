@@ -10,16 +10,12 @@ import java.util.Set;
 
 public final class FuyukiMixinPlugin implements IMixinConfigPlugin {
     private boolean hasSodium;
-    private boolean hasLithium;
-    private boolean hasEntityCulling;
     private boolean hasNoFog;
 
     @Override
     public void onLoad(String mixinPackage) {
         FabricLoader loader = FabricLoader.getInstance();
         hasSodium = loader.isModLoaded("sodium") || loader.isModLoaded("embeddium");
-        hasLithium = loader.isModLoaded("lithium");
-        hasEntityCulling = loader.isModLoaded("entityculling");
         hasNoFog = loader.isModLoaded("nofog") || loader.isModLoaded("clearview");
     }
 
@@ -30,10 +26,15 @@ public final class FuyukiMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        // Yield cleanly to dedicated mods instead of double-patching the same hot path.
-        if (mixinClassName.endsWith("LeavesBlockMixin") && hasSodium) return false;
-        if (mixinClassName.endsWith("MthMixin") && hasLithium) return false;
-        if (mixinClassName.endsWith("FogRendererMixin") && hasNoFog) return false;
+        if (hasSodium && (mixinClassName.endsWith("LeavesBlockMixin")
+                || mixinClassName.endsWith("LazyLunoSectionGraphMixin")
+                || mixinClassName.endsWith("LazyLunoUploadMixin")
+                || mixinClassName.endsWith("ChunkPanThrottleMixin"))) {
+            return false;
+        }
+        if (hasNoFog && mixinClassName.endsWith("FogRendererMixin")) {
+            return false;
+        }
         return true;
     }
 

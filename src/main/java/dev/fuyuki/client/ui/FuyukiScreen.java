@@ -112,12 +112,19 @@ public final class FuyukiScreen extends Screen {
                 addToggle(right, y, colW, rowH, "Dynamic Stabilizer", () -> cfg.dynamicStabilizer, v -> cfg.dynamicStabilizer = v);
                 y += step;
 
-                addToggle(left, y, colW, rowH, "Fast Math", () -> cfg.fastMath, v -> cfg.fastMath = v);
-                addToggle(right, y, colW, rowH, "Font Width Cache", () -> cfg.fastFontCache, v -> cfg.fastFontCache = v);
+                addToggle(left, y, colW, rowH, "Lightmap Throttle", () -> cfg.throttleLightmap, v -> cfg.throttleLightmap = v);
+                addToggle(right, y, colW, rowH, "Throttle AnimTick", () -> cfg.throttleAnimateTicks, v -> cfg.throttleAnimateTicks = v);
                 y += step;
 
-                addToggle(left, y, colW, rowH, "Throttle AnimTick", () -> cfg.throttleAnimateTicks, v -> cfg.throttleAnimateTicks = v);
-                addToggle(right, y, colW, rowH, "No Music Tick", () -> cfg.disableMusicTick, v -> cfg.disableMusicTick = v);
+                addSlider(left, y, colW, rowH, "Render Dist", 2, 16,
+                        () -> this.minecraft != null ? this.minecraft.options.renderDistance().get() : 6,
+                        v -> {
+                            if (this.minecraft != null) {
+                                this.minecraft.options.renderDistance().set(v);
+                                this.minecraft.options.save();
+                            }
+                        });
+                addToggle(right, y, colW, rowH, "Auto Max Boost", () -> cfg.autoMaxBoost, v -> cfg.autoMaxBoost = v);
                 y += step;
 
                 addAction(left, y, colW, rowH, maxFpsText(), false, () -> {
@@ -139,15 +146,20 @@ public final class FuyukiScreen extends Screen {
                 y += step;
 
                 addAction(left, y, colW, rowH, "Preset: " + cfg.preset.label, true, () -> {
-                    cfg.applyPreset(cfg.preset.nextStandard());
+                    Preset next = cfg.preset.nextStandard();
+                    cfg.applyPreset(next);
+                    if (next == Preset.VANILLA) {
+                        VideoBoost.restoreBackup();
+                    }
                     FuyukiConfig.save();
+                    VideoBoost.rebuildChunksIfInWorld();
                     flash("Preset: " + cfg.preset.label);
                     rebuildLayout();
                 });
 
                 addAction(right, y, colW, rowH, "Max Boost Video", true, () -> {
                     VideoBoost.applyMaxBoost();
-                    flash("LazyLuno + Biome 0 + Mipmap 0 + Unlimited");
+                    flash("Boost applied (backup saved)");
                     rebuildLayout();
                 });
             }
@@ -156,7 +168,10 @@ public final class FuyukiScreen extends Screen {
                 addToggle(right, y, colW, rowH, "Disable Animations", () -> cfg.disableAnimations, v -> cfg.disableAnimations = v);
                 y += step;
 
-                addToggle(left, y, colW, rowH, "Cull Inner Leaves", () -> cfg.cullLeaves, v -> cfg.cullLeaves = v);
+                addToggle(left, y, colW, rowH, "Cull Inner Leaves", () -> cfg.cullLeaves, v -> {
+                    cfg.cullLeaves = v;
+                    VideoBoost.rebuildChunksIfInWorld();
+                });
                 addToggle(right, y, colW, rowH, "Entity Shadows", () -> cfg.entityShadows, v -> cfg.entityShadows = v);
                 y += step;
 
@@ -165,7 +180,7 @@ public final class FuyukiScreen extends Screen {
                 y += step;
 
                 addToggle(left, y, colW, rowH, "No View Bob", () -> cfg.disableViewBob, v -> cfg.disableViewBob = v);
-                addToggle(right, y, colW, rowH, "Banner Decor Cull", () -> cfg.decorCull, v -> cfg.decorCull = v);
+                addToggle(right, y, colW, rowH, "Decor / Book Cull", () -> cfg.decorCull, v -> cfg.decorCull = v);
                 y += step;
 
                 addSlider(left, y, colW, rowH, "Decor Dist", 8, 96, () -> cfg.decorMaxDistance, v -> cfg.decorMaxDistance = v);
@@ -208,11 +223,8 @@ public final class FuyukiScreen extends Screen {
                 addToggle(right, y, colW, rowH, "Hide Clouds", () -> cfg.disableClouds, v -> cfg.disableClouds = v);
                 y += step;
 
-                addToggle(left, y, colW, rowH, "Hide Sky Stars", () -> cfg.disableSkyExtras, v -> cfg.disableSkyExtras = v);
-                addToggle(right, y, colW, rowH, "No Spam Toasts", () -> cfg.disableRecipeToasts, v -> {
-                    cfg.disableRecipeToasts = v;
-                    cfg.disableTutorialToasts = v;
-                });
+                addToggle(left, y, colW, rowH, "Hide Sky / Stars", () -> cfg.disableSkyExtras, v -> cfg.disableSkyExtras = v);
+                addToggle(right, y, colW, rowH, "Mute Music Tick", () -> cfg.disableMusicTick, v -> cfg.disableMusicTick = v);
             }
             case HUD -> {
                 addToggle(left, y, colW, rowH, "Show HUD", () -> cfg.showHud, v -> cfg.showHud = v);
@@ -246,10 +258,9 @@ public final class FuyukiScreen extends Screen {
             VideoBoost.trimMemory();
             flash("Cleared caches & trimmed memory");
         });
-        addAction(px + 12 + fW + 6, footY, fW, 20, "Vanilla", false, () -> {
-            cfg.applyPreset(Preset.VANILLA);
-            FuyukiConfig.save();
-            flash("Reset to Vanilla preset");
+        addAction(px + 12 + fW + 6, footY, fW + 8, 20, "Restore Video", false, () -> {
+            boolean restored = VideoBoost.restoreBackup();
+            flash(restored ? "Restored original video settings" : "No backup saved yet");
             rebuildLayout();
         });
         addAction(px + panelW - 12 - 84, footY, 84, 20, "Done", true, this::onClose);

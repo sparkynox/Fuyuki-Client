@@ -6,11 +6,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * LazyLuno Chunk Render Engine (original MIT scheduling & pacing layer).
- *
- * Reduces camera-rotation stutter on Pojav/MojoLauncher and low-end PCs by:
- * 1) suppressing redundant SectionOcclusionGraph rebuilds on sub-degree touch jitter,
- * 2) pacing chunk compile bursts while the camera is actively panning or under load, and
- * 3) spreading GPU buffer uploads across frames without ever starving chunk updates.
+ * Skips redundant touch-jitter graph rebuilds and caps pan compile/upload skips at 1 frame
+ * so block updates stay responsive on mobile launchers.
  */
 public final class LazyLunoEngine {
     private static float lastYaw;
@@ -26,10 +23,7 @@ public final class LazyLunoEngine {
     private static int uploadSkipStreak;
     private static int graphSkipStreak;
 
-    // Lightweight counter visible in the Fuyuki glass header.
     public static int savedStalls;
-
-    // Flag scoped to LightTexture.updateLightTexture so Fullbright never breaks option sliders.
     public static boolean inLightUpdate;
 
     private LazyLunoEngine() {}
@@ -64,23 +58,16 @@ public final class LazyLunoEngine {
         double moveSq = dx * dx + dy * dy + dz * dz;
 
         microJitter = rotDelta > 0.0001F && rotDelta < 0.35F && moveSq < 0.0025;
-        panning = rotDelta > 1.0F || moveSq > 0.015;
+        panning = rotDelta > 1.2F || moveSq > 0.02;
         store(yaw, pitch, pos);
     }
 
     public static boolean shouldSkipGraphUpdate(boolean smartUpdate) {
-        FuyukiConfig cfg = FuyukiConfig.get();
-        if (!cfg.lazyLunoEngine) {
+        if (!FuyukiConfig.get().lazyLunoEngine || Compat.sodium) {
             graphSkipStreak = 0;
             return false;
         }
-        // Only skip pure touch-jitter updates when smart occlusion is active and never starve updates.
-        if (smartUpdate && microJitter && graphSkipStreak < 2) {
-            graphSkipStreak++;
-            savedStalls++;
-            return true;
-        }
-        if (panning && FrameMetrics.smoothedFrameMs() > 10.0 && graphSkipStreak < 1) {
+        if (smartUpdate && microJitter && graphSkipStreak < 1) {
             graphSkipStreak++;
             savedStalls++;
             return true;
@@ -90,16 +77,13 @@ public final class LazyLunoEngine {
     }
 
     public static boolean shouldSkipCompile(Camera camera) {
-        FuyukiConfig cfg = FuyukiConfig.get();
-        if (!cfg.lazyLunoEngine && !cfg.chunkPanThrottle) {
+        if (!FuyukiConfig.get().lazyLunoEngine || Compat.sodium) {
             compileSkipStreak = 0;
             return false;
         }
         updateCamera(camera);
-
-        double ms = FrameMetrics.smoothedFrameMs();
-        int maxSkip = (panning && ms > 12.0) ? 3 : (panning && ms > 6.5 ? 2 : (panning ? 1 : 0));
-        if (maxSkip > 0 && compileSkipStreak < maxSkip) {
+        // Never skip more than 1 frame so block placement/breaking feels snappy.
+        if (panning && FrameMetrics.smoothedFrameMs() > 9.0 && compileSkipStreak < 1) {
             compileSkipStreak++;
             savedStalls++;
             return true;
@@ -109,12 +93,11 @@ public final class LazyLunoEngine {
     }
 
     public static boolean shouldSkipUploadBurst() {
-        FuyukiConfig cfg = FuyukiConfig.get();
-        if (!cfg.lazyLunoEngine) {
+        if (!FuyukiConfig.get().lazyLunoEngine || Compat.sodium) {
             uploadSkipStreak = 0;
             return false;
         }
-        if (panning && FrameMetrics.smoothedFrameMs() > 8.0 && uploadSkipStreak < 1) {
+        if (panning && FrameMetrics.smoothedFrameMs() > 9.0 && uploadSkipStreak < 1) {
             uploadSkipStreak++;
             savedStalls++;
             return true;

@@ -22,49 +22,51 @@ public final class FuyukiConfig {
 
     private static FuyukiConfig instance = new FuyukiConfig();
 
-    public Preset preset = Preset.BALANCED;
+    public Preset preset = Preset.POTATO;
+    public boolean autoMaxBoost = true;
+    public boolean autoMaxBoostApplied = false;
 
-    // Performance, stability & LazyLuno engine
+    // Backup of vanilla video settings so Max Boost can be cleanly undone.
+    public VideoBackup videoBackup = new VideoBackup();
+
+    // Performance & stability
     public boolean lazyLunoEngine = true;
-    public boolean fastMath = true;
-    public boolean fastFontCache = true;
-    public boolean dynamicStabilizer = true;
-    public boolean chunkPanThrottle = true;
+    public boolean dynamicStabilizer = false;
     public boolean throttleAnimateTicks = true;
-    public boolean disableMusicTick = true;
+    public boolean throttleLightmap = true;
+    public boolean disableMusicTick = false;
     public boolean idleFpsLimit = false;
     public int unfocusedFps = UNLIMITED_FPS;
 
-    // Custom rendering & visuals
+    // Rendering & visuals
     public boolean fullBright = false;
-    public boolean disableAnimations = false;
+    public boolean disableAnimations = true;
     public boolean cullLeaves = true;
     public boolean entityShadows = false;
     public boolean disableGlint = false;
-    public boolean fastItems = true;
     public boolean disableViewBob = false;
     public boolean decorCull = true;
-    public int decorMaxDistance = 28;
+    public int decorMaxDistance = 24;
 
     // Distance & wall occlusion culling
     public boolean occlusionCull = true;
     public boolean cullPlayersBehindWalls = false;
     public boolean entityDistanceCull = true;
-    public int entityMaxDistance = 48;
-    public int itemEntityMaxDistance = 24;
-    public int armorStandMaxDistance = 32;
-    public int displayMaxDistance = 32;
+    public int entityMaxDistance = 40;
+    public int itemEntityMaxDistance = 20;
+    public int armorStandMaxDistance = 24;
+    public int displayMaxDistance = 24;
     public boolean nameTagCull = true;
-    public int nameTagMaxDistance = 24;
+    public int nameTagMaxDistance = 20;
     public boolean blockEntityDistanceCull = true;
-    public int blockEntityMaxDistance = 48;
+    public int blockEntityMaxDistance = 40;
     public boolean signTextCull = true;
-    public int signTextMaxDistance = 16;
+    public int signTextMaxDistance = 14;
     public boolean hideBeaconBeams = false;
 
     // Trash, particles & clutter removal
     public boolean disableParticles = false;
-    public int maxParticles = 600;
+    public int maxParticles = 400;
     public boolean dropWeatherParticles = true;
     public boolean dropSmokeParticles = true;
     public boolean dropExplosionParticles = false;
@@ -72,7 +74,7 @@ public final class FuyukiConfig {
     public boolean dropAmbientParticles = true;
     public boolean disableTerrainFog = true;
     public boolean disableWeatherRender = false;
-    public boolean disableClouds = false;
+    public boolean disableClouds = true;
     public boolean disableSkyExtras = false;
     public boolean disableTelemetry = true;
     public boolean disableTutorialToasts = true;
@@ -90,6 +92,24 @@ public final class FuyukiConfig {
     public int hudX = 6;
     public int hudY = 6;
     public int menuKey = GLFW.GLFW_KEY_RIGHT_SHIFT;
+
+    public static final class VideoBackup {
+        public boolean saved;
+        public int renderDistance = 8;
+        public int simDistance = 8;
+        public int biomeBlend = 2;
+        public int mipmapLevels = 4;
+        public boolean ambientOcclusion = true;
+        public String cloudStatus = "TRUE";
+        public boolean entityShadows = true;
+        public double entityDistanceScaling = 1.0;
+        public String chunkPriority = "NONE";
+        public int framerateLimit = 120;
+        public String graphicsMode = "FANCY";
+        public boolean cutoutLeaves = true;
+        public boolean improvedTransparency = false;
+        public double chunkFadeInTime = 0.75;
+    }
 
     public static FuyukiConfig get() {
         return instance;
@@ -136,11 +156,9 @@ public final class FuyukiConfig {
         switch (target) {
             case VANILLA -> {
                 lazyLunoEngine = false;
-                fastMath = false;
-                fastFontCache = false;
                 dynamicStabilizer = false;
-                chunkPanThrottle = false;
                 throttleAnimateTicks = false;
+                throttleLightmap = false;
                 disableMusicTick = false;
                 idleFpsLimit = false;
                 unfocusedFps = UNLIMITED_FPS;
@@ -149,7 +167,6 @@ public final class FuyukiConfig {
                 cullLeaves = false;
                 entityShadows = true;
                 disableGlint = false;
-                fastItems = false;
                 disableViewBob = false;
                 decorCull = false;
                 decorMaxDistance = 96;
@@ -184,12 +201,10 @@ public final class FuyukiConfig {
             }
             case BALANCED -> {
                 lazyLunoEngine = true;
-                fastMath = true;
-                fastFontCache = true;
                 dynamicStabilizer = true;
-                chunkPanThrottle = true;
                 throttleAnimateTicks = true;
-                disableMusicTick = true;
+                throttleLightmap = true;
+                disableMusicTick = false;
                 idleFpsLimit = false;
                 unfocusedFps = UNLIMITED_FPS;
                 fullBright = false;
@@ -197,7 +212,6 @@ public final class FuyukiConfig {
                 cullLeaves = true;
                 entityShadows = false;
                 disableGlint = false;
-                fastItems = true;
                 disableViewBob = false;
                 decorCull = true;
                 decorMaxDistance = 28;
@@ -232,12 +246,10 @@ public final class FuyukiConfig {
             }
             case COMPETITIVE -> {
                 lazyLunoEngine = true;
-                fastMath = true;
-                fastFontCache = true;
                 dynamicStabilizer = true;
-                chunkPanThrottle = true;
                 throttleAnimateTicks = true;
-                disableMusicTick = true;
+                throttleLightmap = true;
+                disableMusicTick = false;
                 idleFpsLimit = false;
                 unfocusedFps = UNLIMITED_FPS;
                 fullBright = true;
@@ -245,7 +257,6 @@ public final class FuyukiConfig {
                 cullLeaves = true;
                 entityShadows = false;
                 disableGlint = true;
-                fastItems = true;
                 disableViewBob = true;
                 decorCull = true;
                 decorMaxDistance = 22;
@@ -280,12 +291,10 @@ public final class FuyukiConfig {
             }
             case POTATO -> {
                 lazyLunoEngine = true;
-                fastMath = true;
-                fastFontCache = true;
-                dynamicStabilizer = true;
-                chunkPanThrottle = true;
+                dynamicStabilizer = false;
                 throttleAnimateTicks = true;
-                disableMusicTick = true;
+                throttleLightmap = true;
+                disableMusicTick = false;
                 idleFpsLimit = false;
                 unfocusedFps = UNLIMITED_FPS;
                 fullBright = false;
@@ -293,7 +302,6 @@ public final class FuyukiConfig {
                 cullLeaves = true;
                 entityShadows = false;
                 disableGlint = true;
-                fastItems = true;
                 disableViewBob = true;
                 decorCull = true;
                 decorMaxDistance = 16;
@@ -321,7 +329,7 @@ public final class FuyukiConfig {
                 disableTerrainFog = true;
                 disableWeatherRender = true;
                 disableClouds = true;
-                disableSkyExtras = true;
+                disableSkyExtras = false;
                 disableTelemetry = true;
                 disableTutorialToasts = true;
                 disableRecipeToasts = true;
@@ -337,6 +345,7 @@ public final class FuyukiConfig {
 
     public void sanitize() {
         if (preset == null) preset = Preset.BALANCED;
+        if (videoBackup == null) videoBackup = new VideoBackup();
         entityMaxDistance = clamp(entityMaxDistance, 12, 160);
         itemEntityMaxDistance = clamp(itemEntityMaxDistance, 6, 96);
         armorStandMaxDistance = clamp(armorStandMaxDistance, 8, 96);

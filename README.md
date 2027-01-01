@@ -23,18 +23,18 @@
 
 Fuyuki Client packs real FPS optimizations, wall occlusion culling, heavy clutter removal, a Sakura-styled PNG menu, and a **draggable real-time FPS HUD** into a single standalone Fabric JAR — **no Fabric API required**.
 
-- **LazyLuno Chunk Render Engine** *(100% original MIT scheduling & pacing engine)*: eliminates redundant `SectionOcclusionGraph` rebuilds on sub-degree touch jitter, throttles `compileSections` bursts while turning the camera, and paces `uploadAllPendingUploads` GPU buffer uploads across frames without ever starving chunk updates.
+- **Auto Max Boost Default + Undo Backup:** on first launch, Fuyuki backs up your original vanilla video settings and automatically applies boosted defaults (`biomeBlendRadius = 0`, `mipmapLevels = 0`, `ambientOcclusion = false`, `prioritizeChunkUpdates = NONE`, `clouds = OFF`, `renderDistance <= 6` on mobile / `<= 8` on PC, `Unlimited FPS`, `disableAnimations = true`). Click **Restore Video** (or switch to `Vanilla`) anytime to restore your exact original settings.
+- **LazyLuno Chunk Render Engine** *(100% original MIT scheduling & pacing layer)*: skips redundant `SectionOcclusionGraph` rebuilds on sub-degree touch jitter, paces `compileSections` and `uploadAllPendingUploads` bursts (capped at 1-frame skip so mining stays responsive), and auto-yields when Sodium/Embeddium is loaded.
 - **Full Bright (Gamma), Disable Particles & Disable Animations:**
-  - **Full Bright (Gamma):** clean `LightTexture`-scoped gamma boost (`15.0`) that never breaks vanilla brightness sliders.
-  - **Disable Particles:** hard bypass on `createParticle`, `tick`, and `render`/`extract` — zero particle allocation or GPU draw calls.
-  - **Disable Animations:** cancels `TextureAtlas.cycleAnimationFrames()` (stops all per-tick animated water/lava/fire/portal `glTexSubImage2D` GPU uploads!) and random `ClientLevel.animateTick`.
-- **1-Click Video & RAM Boost:** **Max Boost Video** activates LazyLuno, disables particles & animations, sets `biomeBlendRadius = 0`, `mipmapLevels = 0`, `ambientOcclusion = false`, `prioritizeChunkUpdates = NONE`, `clouds = OFF`, `Unlimited FPS`, and `cutoutLeaves/improvedTransparency/fadeIn = 0` on `1.21.11`, plus **Trim RAM** cache clearing & GC.
-- **Dynamic Stabilizer + Budgeted Wall Occlusion:** `DynamicStabilizer` tightens optional visual budgets during spikes and relaxes automatically; `OcclusionCuller` uses zero-allocation ray-marching capped at 4 fresh rays/frame.
-- **Distance & Render Culling:** mobs, **Display entities**, items/XP orbs, armor stands/item frames, block entities, **banners**, **sign text glyphs**, and **floating nametags** (exempts Ender Dragons, Withers, Beacons, and players by default).
-- **Trash Filter & Micro-Optimizations:** O(1) particle counter, interior leaf face culling, entity shadows/glint/beacon beam/view-bob toggles, idle `MusicManager` skip, fast `sin`/`cos`/`atan2`, lock-free direct-mapped `Font.width(String)` cache, terrain fog off (preserves lava, powder snow, blindness, darkness), telemetry off, and toast spam off.
+  - **Full Bright (Gamma):** `LightTexture`-scoped gamma boost (`15.0`) that never breaks brightness sliders, paired with lightmap update throttling.
+  - **Disable Particles & Global Cap:** enforced on `createParticle`, **`add` (catches block-break debris!)**, `tick`, and `render`/`extract`.
+  - **Disable Animations:** cancels `TextureAtlas.cycleAnimationFrames()` (stops per-tick animated water/lava/fire/portal `glTexSubImage2D` GPU uploads!) and random `ClientLevel.animateTick` (fair random sampling, zero parity bias!).
+- **Relative Dynamic Stabilizer + Fail-Open Wall Occlusion:** `DynamicStabilizer` adapts to your phone's own baseline frametime (so 30 FPS phones never get stuck at `0.55`!), floored at `0.72`; `OcclusionCuller` samples 5 bounding-box points (`<= 0.85`-block step) and fails open when ray budget is spent.
+- **Distance & Render Culling:** mobs, **Display entities**, items/XP orbs, armor stands/item frames, block entities, **banners**, **enchanting table books**, **sign text glyphs**, and **floating nametags** (hooks both `EntityRenderer` and `LivingEntityRenderer`!).
+- **Trash Filter & Rain Tick Skip:** drops junk particles, skips rain splash ticks (`tickRain` / `tickRainParticles`), interior leaf culling (auto-rebuilds chunks on toggle!), shadows/glint/beacon beam/view-bob toggles, cosmetic terrain fog off (preserves lava, powder snow, blindness, darkness), telemetry off, and toast spam off. *(Zero counterproductive boxing mixins — removed `FastMath` & `FontWidthCache` after review!)*
 - **Real-Time FPS + Ping/MS HUD:** live EMA FPS, **color-coded real-time Ping (`XXms` / `SP`)**, 1% low FPS, frame time (ms), RAM usage, and cull/occlusion counts with bundled Sakura PNG loaded via `DynamicTexture` (**no Fabric API needed**). Press **Esc** (*Disconnect* / *Save and Quit*) to drag-and-drop the HUD.
-- **Custom Glass / Transparent UI:** 100% custom frosted smoked-glass menu (zero vanilla stone buttons!), glowing pill switches, draggable glass sliders, 5 tabs (`Perf`, `Render`, `Cull`, `Trash`, `HUD`), live `FPS • Ping • RAM • LL` header, and bundled Sakura mascot PNGs — zero blur shader overhead.
-- **Pojav / Mojo Aware & Offline/Premium Friendly:** auto-selects `Pojav / Potato` on mobile launchers, never touches authentication, and yields overlapping patches to Sodium/Embeddium, Lithium, EntityCulling, or NoFog.
+- **Custom Glass / Transparent UI:** 100% custom frosted smoked-glass menu (zero vanilla stone buttons!), glowing pill switches, draggable glass sliders (including **Render Distance**!), 5 tabs (`Perf`, `Render`, `Cull`, `Trash`, `HUD`), live `FPS • Ping • RAM • LL` header, and bundled Sakura mascot PNGs.
+- **Pojav / Mojo Aware & Offline/Premium Friendly:** auto-selects `Pojav / Potato` on mobile launchers, never touches authentication, and keeps music ON by default unless muted.
 
 ---
 
@@ -45,7 +45,7 @@ Tested on Android (PojavLauncher, ~1.1 GB allocated heap):
 | Fuyuki Client (Standalone, `Pojav / Potato`) | Sodium + Fabric API + Sodium Extra |
 | :---: | :---: |
 | ![Fuyuki Client 137 FPS](docs/benchmark-fuyuki.png) | ![Sodium 15 FPS](docs/benchmark-sodium.png) |
-| **137 FPS** (`7.1ms`, `1% Low: 63`, `506 / 1144 MB` RAM) — standalone, zero Fabric API *(v1.1.0 capture, close floor view; v1.4.0 peaked **280+ FPS** idle on Pojav and adds LazyLuno, Fullbright, Disable Animations/Particles, Ping/MS, and Glass UI)*. | **15 FPS** in the FireMC lobby *(wider hub view with more visible geometry and players)*. |
+| **137 FPS** (`7.1ms`, `1% Low: 63`, `506 / 1144 MB` RAM) — standalone, zero Fabric API *(v1.1.0 capture, close floor view; v1.4–v1.5 peaked **280+ FPS** idle on Pojav and fixed all review items + auto Max Boost with Restore Video)*. | **15 FPS** in the FireMC lobby *(wider hub view with more visible geometry and players)*. |
 
 ---
 
@@ -53,13 +53,13 @@ Tested on Android (PojavLauncher, ~1.1 GB allocated heap):
 
 | Build Target | Minecraft Releases | Status |
 | --- | --- | --- |
-| `1.21.1` | `1.21`, `1.21.1` | Built & verified (`v1.4.0`) |
-| `1.21.3` | `1.21.2`, `1.21.3` | Built & verified (`v1.4.0`) |
-| `1.21.4` | `1.21.4` | Built & verified (`v1.4.0`) |
-| `1.21.5` | `1.21.5` | Built & verified (`v1.4.0`) |
-| `1.21.8` | `1.21.6`, `1.21.7`, `1.21.8` | Built & verified (`v1.4.0`) |
-| `1.21.10` | `1.21.9`, `1.21.10` | Built & verified (`v1.4.0`) |
-| `1.21.11` | `1.21.11` | Built & verified (`v1.4.0`) |
+| `1.21.1` | `1.21`, `1.21.1` | Built & verified (`v1.5.0`) |
+| `1.21.3` | `1.21.2`, `1.21.3` | Built & verified (`v1.5.0`) |
+| `1.21.4` | `1.21.4` | Built & verified (`v1.5.0`) |
+| `1.21.5` | `1.21.5` | Built & verified (`v1.5.0`) |
+| `1.21.8` | `1.21.6`, `1.21.7`, `1.21.8` | Built & verified (`v1.5.0`) |
+| `1.21.10` | `1.21.9`, `1.21.10` | Built & verified (`v1.5.0`) |
+| `1.21.11` | `1.21.11` | Built & verified (`v1.5.0`) |
 
 ---
 
