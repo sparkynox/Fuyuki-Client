@@ -10,24 +10,29 @@ public final class FrameMetrics {
     private static int cursor;
     private static int count;
     private static long lastFrameNs;
+    private static double smoothedFrameMs = 16.6;
 
     private static int frameAccum;
     private static long lastStatUpdateNs;
 
     private static int entitiesCulledTick;
+    private static int entitiesOccludedTick;
     private static int entitiesDrawnTick;
     private static int blockEntitiesCulledTick;
+    private static int blockEntitiesOccludedTick;
     private static int blockEntitiesDrawnTick;
 
-    // Cached display snapshot refreshed every ~250ms to avoid per-frame allocations.
+    public static int realTimeFps;
     public static int fps;
     public static int onePercentLowFps;
     public static float avgFrameMs;
     public static int memUsedMb;
     public static int memMaxMb;
     public static int lastEntitiesCulled;
+    public static int lastEntitiesOccluded;
     public static int lastEntitiesDrawn;
     public static int lastBeCulled;
+    public static int lastBeOccluded;
     public static int lastBeDrawn;
 
     private FrameMetrics() {}
@@ -40,6 +45,11 @@ public final class FrameMetrics {
                 FRAME_TIMES_NS[cursor] = dt;
                 cursor = (cursor + 1) % SAMPLE_SIZE;
                 if (count < SAMPLE_SIZE) count++;
+
+                double ms = dt / 1_000_000.0;
+                // Responsive EMA so real-time FPS reacts immediately without jittering wildly.
+                smoothedFrameMs = smoothedFrameMs * 0.8 + ms * 0.2;
+                realTimeFps = smoothedFrameMs > 0.01 ? (int) Math.round(1000.0 / smoothedFrameMs) : 0;
             }
         }
         lastFrameNs = now;
@@ -75,14 +85,18 @@ public final class FrameMetrics {
             memUsedMb = (int) ((rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L));
 
             lastEntitiesCulled = entitiesCulledTick;
+            lastEntitiesOccluded = entitiesOccludedTick;
             lastEntitiesDrawn = entitiesDrawnTick;
             lastBeCulled = blockEntitiesCulledTick;
+            lastBeOccluded = blockEntitiesOccludedTick;
             lastBeDrawn = blockEntitiesDrawnTick;
         }
 
         entitiesCulledTick = 0;
+        entitiesOccludedTick = 0;
         entitiesDrawnTick = 0;
         blockEntitiesCulledTick = 0;
+        blockEntitiesOccludedTick = 0;
         blockEntitiesDrawnTick = 0;
     }
 
@@ -94,11 +108,19 @@ public final class FrameMetrics {
         entitiesCulledTick++;
     }
 
+    public static void markEntityOccluded() {
+        entitiesOccludedTick++;
+    }
+
     public static void markBlockEntityDrawn() {
         blockEntitiesDrawnTick++;
     }
 
     public static void markBlockEntityCulled() {
         blockEntitiesCulledTick++;
+    }
+
+    public static void markBlockEntityOccluded() {
+        blockEntitiesOccludedTick++;
     }
 }

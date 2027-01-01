@@ -39,4 +39,11 @@ public abstract class MthMixin {
         }
     }
     //?}
+
+    @Inject(method = "atan2(DD)D", at = @At("HEAD"), cancellable = true)
+    private static void fuyuki$fastAtan2(double y, double x, CallbackInfoReturnable<Double> cir) {
+        if (FuyukiConfig.get().fastMath) {
+            cir.setReturnValue(FastMath.atan2(y, x));
+        }
+    }
 }

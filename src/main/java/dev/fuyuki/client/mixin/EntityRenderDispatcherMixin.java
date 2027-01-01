@@ -1,7 +1,9 @@
 package dev.fuyuki.client.mixin;
 
 import dev.fuyuki.client.config.FuyukiConfig;
+import dev.fuyuki.client.core.Compat;
 import dev.fuyuki.client.core.FrameMetrics;
+import dev.fuyuki.client.core.OcclusionCuller;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
@@ -21,30 +23,32 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(EntityRenderDispatcher.class)
 public abstract class EntityRenderDispatcherMixin {
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
-    private <E extends Entity> void fuyuki$distanceCull(
+    private <E extends Entity> void fuyuki$cullEntity(
             E entity, Frustum frustum, double camX, double camY, double camZ,
             CallbackInfoReturnable<Boolean> cir
     ) {
         FuyukiConfig cfg = FuyukiConfig.get();
-        if (!cfg.entityDistanceCull) {
-            FrameMetrics.markEntityDrawn();
-            return;
+        boolean isPlayer = entity instanceof Player;
+        boolean isBoss = entity instanceof EnderDragon || entity instanceof WitherBoss;
+
+        if (cfg.entityDistanceCull && !isPlayer && !isBoss) {
+            double maxDist = fuyuki$limitFor(entity, cfg);
+            double dx = entity.getX() - camX;
+            double dy = entity.getY() - camY;
+            double dz = entity.getZ() - camZ;
+            if (dx * dx + dy * dy + dz * dz > maxDist * maxDist) {
+                FrameMetrics.markEntityCulled();
+                cir.setReturnValue(false);
+                return;
+            }
         }
 
-        // Never cull players or bosses early.
-        if (entity instanceof Player || entity instanceof EnderDragon || entity instanceof WitherBoss) {
-            FrameMetrics.markEntityDrawn();
-            return;
-        }
-
-        double maxDist = fuyuki$limitFor(entity, cfg);
-        double dx = entity.getX() - camX;
-        double dy = entity.getY() - camY;
-        double dz = entity.getZ() - camZ;
-        if (dx * dx + dy * dy + dz * dz > maxDist * maxDist) {
-            FrameMetrics.markEntityCulled();
-            cir.setReturnValue(false);
-            return;
+        if (cfg.occlusionCull && !Compat.entityCulling && !isBoss && (!isPlayer || cfg.cullPlayersBehindWalls)) {
+            if (OcclusionCuller.isEntityHidden(entity, camX, camY, camZ)) {
+                FrameMetrics.markEntityOccluded();
+                cir.setReturnValue(false);
+                return;
+            }
         }
 
         FrameMetrics.markEntityDrawn();

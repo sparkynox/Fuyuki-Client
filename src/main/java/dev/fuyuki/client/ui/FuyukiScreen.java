@@ -16,14 +16,15 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
 public final class FuyukiScreen extends Screen {
-    private enum Tab { PERF, TRASH, HUD }
+    private enum Tab { PERF, CULL, TRASH, HUD }
 
-    private static final int BG_TOP = 0xD80B1220;
-    private static final int BG_BOTTOM = 0xE80F172A;
-    private static final int PANEL_BG = 0x99111C30;
-    private static final int ACCENT = 0xFF7DD3FC;
-    private static final int TEXT_MAIN = 0xFFE2E8F0;
-    private static final int TEXT_MUTED = 0xFF94A3B8;
+    private static final int BG_TOP = 0xDE0E0913;
+    private static final int BG_BOTTOM = 0xEB1A101E;
+    private static final int PANEL_BG = 0xAD140E1A;
+    private static final int ACCENT = 0xFFFB7185;
+    private static final int CRIMSON = 0xFFE11D48;
+    private static final int TEXT_MAIN = 0xFFFCE7F3;
+    private static final int TEXT_MUTED = 0xFFB8A9BA;
 
     private final Screen parent;
     private Tab tab = Tab.PERF;
@@ -41,28 +42,60 @@ public final class FuyukiScreen extends Screen {
         int center = this.width / 2;
 
         // Top tabs
-        int tabW = 92;
+        int tabW = 84;
         int tabGap = 6;
-        int tabStart = center - ((tabW * 3 + tabGap * 2) / 2);
-        addRenderableWidget(Button.builder(tabLabel("Performance", Tab.PERF), b -> switchTab(Tab.PERF))
-                .bounds(tabStart, 34, tabW, 20).build());
-        addRenderableWidget(Button.builder(tabLabel("Trash Filter", Tab.TRASH), b -> switchTab(Tab.TRASH))
-                .bounds(tabStart + tabW + tabGap, 34, tabW, 20).build());
-        addRenderableWidget(Button.builder(tabLabel("HUD & Tools", Tab.HUD), b -> switchTab(Tab.HUD))
-                .bounds(tabStart + (tabW + tabGap) * 2, 34, tabW, 20).build());
+        int tabStart = center - ((tabW * 4 + tabGap * 3) / 2);
+        addRenderableWidget(Button.builder(tabLabel("Perf", Tab.PERF), b -> switchTab(Tab.PERF))
+                .bounds(tabStart, 46, tabW, 20).build());
+        addRenderableWidget(Button.builder(tabLabel("Culling", Tab.CULL), b -> switchTab(Tab.CULL))
+                .bounds(tabStart + tabW + tabGap, 46, tabW, 20).build());
+        addRenderableWidget(Button.builder(tabLabel("Trash", Tab.TRASH), b -> switchTab(Tab.TRASH))
+                .bounds(tabStart + (tabW + tabGap) * 2, 46, tabW, 20).build());
+        addRenderableWidget(Button.builder(tabLabel("HUD", Tab.HUD), b -> switchTab(Tab.HUD))
+                .bounds(tabStart + (tabW + tabGap) * 3, 46, tabW, 20).build());
 
-        // Grid for current tab
         int colW = 166;
         int colGap = 10;
         int left = center - colW - (colGap / 2);
         int right = center + (colGap / 2);
-        int y = 66;
+        int y = 78;
         int step = 24;
 
         switch (tab) {
             case PERF -> {
                 addToggle(left, y, colW, "Fast Math", () -> cfg.fastMath, v -> cfg.fastMath = v);
-                addToggle(right, y, colW, "Cull Inner Leaves", () -> cfg.cullLeaves, v -> cfg.cullLeaves = v);
+                addToggle(right, y, colW, "Font Width Cache", () -> cfg.fastFontCache, v -> cfg.fastFontCache = v);
+                y += step;
+
+                addToggle(left, y, colW, "Cull Inner Leaves", () -> cfg.cullLeaves, v -> cfg.cullLeaves = v);
+                addToggle(right, y, colW, "Entity Shadows", () -> cfg.entityShadows, v -> cfg.entityShadows = v);
+                y += step;
+
+                addToggle(left, y, colW, "Disable Glint", () -> cfg.disableGlint, v -> cfg.disableGlint = v);
+                addToggle(right, y, colW, "Throttle AnimTick", () -> cfg.throttleAnimateTicks, v -> cfg.throttleAnimateTicks = v);
+                y += step;
+
+                addToggle(left, y, colW, "Idle FPS Cap", () -> cfg.idleFpsLimit, v -> cfg.idleFpsLimit = v);
+                addStepper(right, y, colW, "Unfocused FPS", 5, 60, 5, () -> cfg.unfocusedFps, v -> cfg.unfocusedFps = v);
+                y += step;
+
+                addRenderableWidget(Button.builder(
+                        Component.literal("Preset: " + cfg.preset.label),
+                        b -> {
+                            cfg.applyPreset(cfg.preset.nextStandard());
+                            FuyukiConfig.save();
+                            rebuildWidgets();
+                        }
+                ).bounds(left, y, colW, 20).build());
+
+                addRenderableWidget(Button.builder(Component.literal("Trim Memory (GC)"), b -> {
+                    System.gc();
+                    flash("Memory trim requested");
+                }).bounds(right, y, colW, 20).build());
+            }
+            case CULL -> {
+                addToggle(left, y, colW, "Wall Occlusion", () -> cfg.occlusionCull, v -> cfg.occlusionCull = v);
+                addToggle(right, y, colW, "Occlude Players", () -> cfg.cullPlayersBehindWalls, v -> cfg.cullPlayersBehindWalls = v);
                 y += step;
 
                 addToggle(left, y, colW, "Entity Cull", () -> cfg.entityDistanceCull, v -> cfg.entityDistanceCull = v);
@@ -77,20 +110,17 @@ public final class FuyukiScreen extends Screen {
                 addStepper(right, y, colW, "BE Dist", 12, 160, 8, () -> cfg.blockEntityMaxDistance, v -> cfg.blockEntityMaxDistance = v);
                 y += step;
 
-                addToggle(left, y, colW, "Entity Shadows", () -> cfg.entityShadows, v -> cfg.entityShadows = v);
-                addToggle(right, y, colW, "Idle FPS Cap", () -> cfg.idleFpsLimit, v -> cfg.idleFpsLimit = v);
+                addToggle(left, y, colW, "Sign Text Cull", () -> cfg.signTextCull, v -> cfg.signTextCull = v);
+                addStepper(right, y, colW, "Sign Dist", 4, 64, 4, () -> cfg.signTextMaxDistance, v -> cfg.signTextMaxDistance = v);
                 y += step;
 
-                addStepper(left, y, colW, "Unfocused FPS", 5, 60, 5, () -> cfg.unfocusedFps, v -> cfg.unfocusedFps = v);
-                addRenderableWidget(Button.builder(
-                        Component.literal("Preset: " + cfg.preset.label),
-                        b -> {
-                            Preset next = cfg.preset.nextStandard();
-                            cfg.applyPreset(next);
-                            FuyukiConfig.save();
-                            rebuildWidgets();
-                        }
-                ).bounds(right, y, colW, 20).build());
+                addToggle(left, y, colW, "Hide Beacon Beam", () -> cfg.hideBeaconBeams, v -> cfg.hideBeaconBeams = v);
+                addRenderableWidget(Button.builder(Component.literal("Apply Pojav/Potato"), b -> {
+                    cfg.applyPreset(Preset.POTATO);
+                    FuyukiConfig.save();
+                    flash("Pojav / Potato preset active");
+                    rebuildWidgets();
+                }).bounds(right, y, colW, 20).build());
             }
             case TRASH -> {
                 addStepper(left, y, colW, "Max Particles", 0, 2000, 100, () -> cfg.maxParticles, v -> cfg.maxParticles = v);
@@ -121,6 +151,10 @@ public final class FuyukiScreen extends Screen {
             }
             case HUD -> {
                 addToggle(left, y, colW, "Show HUD", () -> cfg.showHud, v -> cfg.showHud = v);
+                addToggle(right, y, colW, "Real-Time FPS", () -> cfg.hudRealTimeFps, v -> cfg.hudRealTimeFps = v);
+                y += step;
+
+                addToggle(left, y, colW, "HUD PNG Icon", () -> cfg.hudShowIcon, v -> cfg.hudShowIcon = v);
                 addToggle(right, y, colW, "Show Frame Time", () -> cfg.hudShowFrameTime, v -> cfg.hudShowFrameTime = v);
                 y += step;
 
@@ -128,40 +162,37 @@ public final class FuyukiScreen extends Screen {
                 addToggle(right, y, colW, "Show RAM", () -> cfg.hudShowMemory, v -> cfg.hudShowMemory = v);
                 y += step;
 
-                addToggle(left, y, colW, "Show Cull Stats", () -> cfg.hudShowCullCounts, v -> cfg.hudShowCullCounts = v);
-                addStepper(right, y, colW, "HUD X", 0, 240, 6, () -> cfg.hudX, v -> cfg.hudX = v);
-                y += step;
-
-                addStepper(left, y, colW, "HUD Y", 0, 240, 6, () -> cfg.hudY, v -> cfg.hudY = v);
-                addRenderableWidget(Button.builder(Component.literal("Trim Memory (GC)"), b -> {
-                    System.gc();
-                    flash("Memory cleanup requested");
+                addToggle(left, y, colW, "Show Cull/Occ", () -> cfg.hudShowCullCounts, v -> cfg.hudShowCullCounts = v);
+                addRenderableWidget(Button.builder(Component.literal("Reset HUD Corner"), b -> {
+                    cfg.hudX = 6;
+                    cfg.hudY = 6;
+                    FuyukiConfig.save();
+                    flash("HUD moved back to top-left");
                 }).bounds(right, y, colW, 20).build());
                 y += step;
-
-                addRenderableWidget(Button.builder(Component.literal("Apply Pojav/Potato"), b -> {
-                    cfg.applyPreset(Preset.POTATO);
-                    FuyukiConfig.save();
-                    flash("Applied Pojav / Potato preset");
-                    rebuildWidgets();
-                }).bounds(left, y, colW, 20).build());
 
                 addRenderableWidget(Button.builder(Component.literal("Reset Vanilla"), b -> {
                     cfg.applyPreset(Preset.VANILLA);
                     FuyukiConfig.save();
                     flash("Reset to Vanilla preset");
                     rebuildWidgets();
+                }).bounds(left, y, colW, 20).build());
+
+                addRenderableWidget(Button.builder(Component.literal("Competitive PvP"), b -> {
+                    cfg.applyPreset(Preset.COMPETITIVE);
+                    FuyukiConfig.save();
+                    flash("Competitive preset active");
+                    rebuildWidgets();
                 }).bounds(right, y, colW, 20).build());
             }
         }
 
-        // Bottom Done button
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
-                .bounds(center - 60, this.height - 30, 120, 20).build());
+                .bounds(center - 60, this.height - 28, 120, 20).build());
     }
 
     private Component tabLabel(String name, Tab target) {
-        return Component.literal(tab == target ? "> " + name + " <" : name);
+        return Component.literal(tab == target ? "• " + name + " •" : name);
     }
 
     private void switchTab(Tab next) {
@@ -203,7 +234,6 @@ public final class FuyukiScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Flat gradient background — zero blur shader overhead on low-end PCs and Pojav.
         graphics.fillGradient(0, 0, this.width, this.height, BG_TOP, BG_BOTTOM);
     }
 
@@ -211,21 +241,26 @@ public final class FuyukiScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         this.renderBackground(graphics, mouseX, mouseY, partialTick);
 
-        int panelW = 362;
+        int panelW = 364;
         int panelX = (this.width - panelW) / 2;
-        graphics.fill(panelX, 58, panelX + panelW, 214, PANEL_BG);
-        graphics.fill(panelX, 58, panelX + panelW, 59, ACCENT);
-        graphics.fill(panelX, 213, panelX + panelW, 214, 0x667DD3FC);
+        graphics.fill(panelX, 70, panelX + panelW, 226, PANEL_BG);
+        graphics.fill(panelX, 70, panelX + panelW, 71, ACCENT);
+        graphics.fill(panelX, 225, panelX + panelW, 226, CRIMSON);
 
-        graphics.drawCenteredString(this.font, "Fuyuki Client v" + FuyukiClient.VERSION, this.width / 2, 10, TEXT_MAIN);
+        // Header mascot badge PNG + sakura icons
+        int headerLeft = this.width / 2 - 126;
+        UiAssets.drawTexture(graphics, UiAssets.MASCOT_BADGE, headerLeft, 6, 34, 34);
+        UiAssets.drawTexture(graphics, UiAssets.SAKURA_ICON, this.width / 2 + 112, 11, 14, 14);
+
+        graphics.drawString(this.font, "Fuyuki Client v" + FuyukiClient.VERSION, headerLeft + 42, 12, TEXT_MAIN, false);
         String env = PlatformInfo.isMobileLauncher() ? "Mobile / Pojav Mode" : "Desktop Mode";
-        String compatNote = Compat.hasAnyOverlap() ? "  |  Compat: " + Compat.summary() : "";
-        graphics.drawCenteredString(this.font, env + compatNote, this.width / 2, 22, TEXT_MUTED);
+        String compatNote = Compat.hasAnyOverlap() ? " | Compat: " + Compat.summary() : "";
+        graphics.drawString(this.font, env + compatNote, headerLeft + 42, 24, TEXT_MUTED, false);
 
         if (!flashMsg.isEmpty() && System.nanoTime() < flashUntilNs) {
-            graphics.drawCenteredString(this.font, flashMsg, this.width / 2, this.height - 46, ACCENT);
+            graphics.drawCenteredString(this.font, flashMsg, this.width / 2, this.height - 42, ACCENT);
         } else {
-            graphics.drawCenteredString(this.font, "Right Shift opens this menu  |  Pure client-side", this.width / 2, this.height - 46, TEXT_MUTED);
+            graphics.drawCenteredString(this.font, "Press Esc in-game to drag FPS HUD  |  Right Shift menu", this.width / 2, this.height - 42, TEXT_MUTED);
         }
 
         super.render(graphics, mouseX, mouseY, partialTick);

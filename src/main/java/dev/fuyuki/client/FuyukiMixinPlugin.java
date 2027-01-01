@@ -33,7 +33,6 @@ public final class FuyukiMixinPlugin implements IMixinConfigPlugin {
         // Yield cleanly to dedicated mods instead of double-patching the same hot path.
         if (mixinClassName.endsWith("LeavesBlockMixin") && hasSodium) return false;
         if (mixinClassName.endsWith("MthMixin") && hasLithium) return false;
-        if (mixinClassName.endsWith("EntityRenderDispatcherMixin") && hasEntityCulling) return false;
         if (mixinClassName.endsWith("FogRendererMixin") && hasNoFog) return false;
         return true;
     }

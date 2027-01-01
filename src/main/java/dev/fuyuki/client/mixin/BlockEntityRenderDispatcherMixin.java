@@ -1,7 +1,9 @@
 package dev.fuyuki.client.mixin;
 
 import dev.fuyuki.client.config.FuyukiConfig;
+import dev.fuyuki.client.core.Compat;
 import dev.fuyuki.client.core.FrameMetrics;
+import dev.fuyuki.client.core.OcclusionCuller;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
@@ -9,6 +11,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 //? if >=1.21.9 {
@@ -33,25 +36,9 @@ public abstract class BlockEntityRenderDispatcherMixin {
             E blockEntity, float partialTick, ModelFeatureRenderer.CrumblingOverlay crumblingOverlay,
             CallbackInfoReturnable<S> cir
     ) {
-        FuyukiConfig cfg = FuyukiConfig.get();
-        if (!cfg.blockEntityDistanceCull || cameraPos == null || blockEntity instanceof BeaconBlockEntity) {
-            FrameMetrics.markBlockEntityDrawn();
-            return;
-        }
-
-        BlockPos pos = blockEntity.getBlockPos();
-        double dx = (pos.getX() + 0.5) - cameraPos.x;
-        double dy = (pos.getY() + 0.5) - cameraPos.y;
-        double dz = (pos.getZ() + 0.5) - cameraPos.z;
-        double maxDist = cfg.blockEntityMaxDistance;
-
-        if (dx * dx + dy * dy + dz * dz > maxDist * maxDist) {
-            FrameMetrics.markBlockEntityCulled();
+        if (fuyuki$shouldCull(blockEntity, cameraPos)) {
             cir.setReturnValue(null);
-            return;
         }
-
-        FrameMetrics.markBlockEntityDrawn();
     }
     *///?} else {
     @Shadow
@@ -63,26 +50,38 @@ public abstract class BlockEntityRenderDispatcherMixin {
             E blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
             CallbackInfo ci
     ) {
+        if (camera != null && fuyuki$shouldCull(blockEntity, camera.getPosition())) {
+            ci.cancel();
+        }
+    }
+    //?}
+
+    @Unique
+    private static boolean fuyuki$shouldCull(BlockEntity blockEntity, Vec3 camPos) {
         FuyukiConfig cfg = FuyukiConfig.get();
-        if (!cfg.blockEntityDistanceCull || camera == null || blockEntity instanceof BeaconBlockEntity) {
+        if (camPos == null || blockEntity instanceof BeaconBlockEntity) {
             FrameMetrics.markBlockEntityDrawn();
-            return;
+            return false;
         }
 
-        Vec3 camPos = camera.getPosition();
         BlockPos pos = blockEntity.getBlockPos();
-        double dx = (pos.getX() + 0.5) - camPos.x;
-        double dy = (pos.getY() + 0.5) - camPos.y;
-        double dz = (pos.getZ() + 0.5) - camPos.z;
-        double maxDist = cfg.blockEntityMaxDistance;
+        if (cfg.blockEntityDistanceCull) {
+            double dx = (pos.getX() + 0.5) - camPos.x;
+            double dy = (pos.getY() + 0.5) - camPos.y;
+            double dz = (pos.getZ() + 0.5) - camPos.z;
+            double maxDist = cfg.blockEntityMaxDistance;
+            if (dx * dx + dy * dy + dz * dz > maxDist * maxDist) {
+                FrameMetrics.markBlockEntityCulled();
+                return true;
+            }
+        }
 
-        if (dx * dx + dy * dy + dz * dz > maxDist * maxDist) {
-            FrameMetrics.markBlockEntityCulled();
-            ci.cancel();
-            return;
+        if (cfg.occlusionCull && !Compat.entityCulling && OcclusionCuller.isBlockEntityHidden(pos, camPos)) {
+            FrameMetrics.markBlockEntityOccluded();
+            return true;
         }
 
         FrameMetrics.markBlockEntityDrawn();
+        return false;
     }
-    //?}
 }

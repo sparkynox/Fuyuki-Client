@@ -22,21 +22,31 @@ public final class FuyukiConfig {
 
     public Preset preset = Preset.BALANCED;
 
-    // Performance & culling
+    // Performance & math
     public boolean fastMath = true;
+    public boolean fastFontCache = true;
     public boolean cullLeaves = true;
+    public boolean entityShadows = false;
+    public boolean disableGlint = false;
+    public boolean throttleAnimateTicks = true;
+    public boolean idleFpsLimit = true;
+    public int unfocusedFps = 15;
+
+    // Distance & wall occlusion culling
+    public boolean occlusionCull = true;
+    public boolean cullPlayersBehindWalls = false;
     public boolean entityDistanceCull = true;
     public int entityMaxDistance = 48;
     public int itemEntityMaxDistance = 24;
     public int armorStandMaxDistance = 32;
     public boolean blockEntityDistanceCull = true;
     public int blockEntityMaxDistance = 48;
-    public boolean entityShadows = false;
-    public boolean idleFpsLimit = true;
-    public int unfocusedFps = 15;
+    public boolean signTextCull = true;
+    public int signTextMaxDistance = 16;
+    public boolean hideBeaconBeams = false;
 
     // Trash & clutter removal
-    public int maxParticles = 600; // 0 = disable all particles
+    public int maxParticles = 600;
     public boolean dropWeatherParticles = true;
     public boolean dropSmokeParticles = true;
     public boolean dropExplosionParticles = false;
@@ -52,6 +62,8 @@ public final class FuyukiConfig {
 
     // HUD & controls
     public boolean showHud = true;
+    public boolean hudRealTimeFps = true;
+    public boolean hudShowIcon = true;
     public boolean hudShowFrameTime = true;
     public boolean hudShowOnePercentLow = true;
     public boolean hudShowMemory = true;
@@ -92,7 +104,6 @@ public final class FuyukiConfig {
             }
             Files.move(tmp, CONFIG_PATH, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
-            // Some Android filesystems reject ATOMIC_MOVE across mounts.
             try (Writer writer = Files.newBufferedWriter(CONFIG_PATH)) {
                 GSON.toJson(instance, writer);
             } catch (IOException fallbackErr) {
@@ -106,16 +117,24 @@ public final class FuyukiConfig {
         switch (target) {
             case VANILLA -> {
                 fastMath = false;
+                fastFontCache = false;
                 cullLeaves = false;
+                entityShadows = true;
+                disableGlint = false;
+                throttleAnimateTicks = false;
+                idleFpsLimit = false;
+                unfocusedFps = 60;
+                occlusionCull = false;
+                cullPlayersBehindWalls = false;
                 entityDistanceCull = false;
                 entityMaxDistance = 128;
                 itemEntityMaxDistance = 64;
                 armorStandMaxDistance = 64;
                 blockEntityDistanceCull = false;
                 blockEntityMaxDistance = 128;
-                entityShadows = true;
-                idleFpsLimit = false;
-                unfocusedFps = 60;
+                signTextCull = false;
+                signTextMaxDistance = 64;
+                hideBeaconBeams = false;
                 maxParticles = 4000;
                 dropWeatherParticles = false;
                 dropSmokeParticles = false;
@@ -132,16 +151,24 @@ public final class FuyukiConfig {
             }
             case BALANCED -> {
                 fastMath = true;
+                fastFontCache = true;
                 cullLeaves = true;
+                entityShadows = false;
+                disableGlint = false;
+                throttleAnimateTicks = true;
+                idleFpsLimit = true;
+                unfocusedFps = 15;
+                occlusionCull = true;
+                cullPlayersBehindWalls = false;
                 entityDistanceCull = true;
                 entityMaxDistance = 48;
                 itemEntityMaxDistance = 24;
                 armorStandMaxDistance = 32;
                 blockEntityDistanceCull = true;
                 blockEntityMaxDistance = 48;
-                entityShadows = false;
-                idleFpsLimit = true;
-                unfocusedFps = 15;
+                signTextCull = true;
+                signTextMaxDistance = 16;
+                hideBeaconBeams = false;
                 maxParticles = 600;
                 dropWeatherParticles = true;
                 dropSmokeParticles = true;
@@ -158,17 +185,25 @@ public final class FuyukiConfig {
             }
             case COMPETITIVE -> {
                 fastMath = true;
+                fastFontCache = true;
                 cullLeaves = true;
+                entityShadows = false;
+                disableGlint = true;
+                throttleAnimateTicks = true;
+                idleFpsLimit = true;
+                unfocusedFps = 20;
+                occlusionCull = true;
+                cullPlayersBehindWalls = false;
                 entityDistanceCull = true;
                 entityMaxDistance = 40;
                 itemEntityMaxDistance = 18;
                 armorStandMaxDistance = 24;
                 blockEntityDistanceCull = true;
                 blockEntityMaxDistance = 36;
-                entityShadows = false;
-                idleFpsLimit = true;
-                unfocusedFps = 20;
-                maxParticles = 300;
+                signTextCull = true;
+                signTextMaxDistance = 12;
+                hideBeaconBeams = true;
+                maxParticles = 280;
                 dropWeatherParticles = true;
                 dropSmokeParticles = true;
                 dropExplosionParticles = true;
@@ -184,16 +219,24 @@ public final class FuyukiConfig {
             }
             case POTATO -> {
                 fastMath = true;
+                fastFontCache = true;
                 cullLeaves = true;
+                entityShadows = false;
+                disableGlint = true;
+                throttleAnimateTicks = true;
+                idleFpsLimit = true;
+                unfocusedFps = 10;
+                occlusionCull = true;
+                cullPlayersBehindWalls = false;
                 entityDistanceCull = true;
                 entityMaxDistance = 32;
                 itemEntityMaxDistance = 14;
                 armorStandMaxDistance = 18;
                 blockEntityDistanceCull = true;
                 blockEntityMaxDistance = 28;
-                entityShadows = false;
-                idleFpsLimit = true;
-                unfocusedFps = 10;
+                signTextCull = true;
+                signTextMaxDistance = 10;
+                hideBeaconBeams = true;
                 maxParticles = 120;
                 dropWeatherParticles = true;
                 dropSmokeParticles = true;
@@ -223,6 +266,7 @@ public final class FuyukiConfig {
         itemEntityMaxDistance = clamp(itemEntityMaxDistance, 6, 96);
         armorStandMaxDistance = clamp(armorStandMaxDistance, 8, 96);
         blockEntityMaxDistance = clamp(blockEntityMaxDistance, 12, 160);
+        signTextMaxDistance = clamp(signTextMaxDistance, 4, 64);
         unfocusedFps = clamp(unfocusedFps, 1, 60);
         maxParticles = clamp(maxParticles, 0, 8000);
         hudX = clamp(hudX, 0, 4096);
