@@ -6,6 +6,7 @@ import dev.fuyuki.client.ui.UiAssets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import org.lwjgl.glfw.GLFW;
 
 public final class FuyukiHud {
     private static final int BG_COLOR = 0xBC110D17;
@@ -22,8 +23,8 @@ public final class FuyukiHud {
     private static String lineSub = "";
     private static String lineMem = "";
     private static String lineCull = "";
-    private static int boxWidth = 100;
-    private static int boxHeight = 20;
+    private static int boxWidth = 104;
+    private static int boxHeight = 24;
 
     private static boolean dragging;
     private static boolean prevMouseDown;
@@ -46,12 +47,17 @@ public final class FuyukiHud {
         if (mc.getDebugOverlay().showDebugScreen()) return;
         //?}
 
+        int screenW = mc.getWindow().getGuiScaledWidth();
+        int screenH = mc.getWindow().getGuiScaledHeight();
+        cfg.hudX = clamp(cfg.hudX, 0, Math.max(0, screenW - boxWidth));
+        cfg.hudY = clamp(cfg.hudY, 0, Math.max(0, screenH - boxHeight));
         drawBox(graphics, mc, cfg, false, false);
     }
 
     /**
-     * Renders the live FPS counter on PauseScreen ("Disconnect" / "Save and Quit")
-     * and handles smooth mouse/touch drag-and-drop repositioning with corner snap.
+     * Renders and handles drag-and-drop on PauseScreen (Disconnect / Save & Quit menu).
+     * Polls both GLFW button state and Minecraft mouseHandler so PC mice and Pojav/Mojo
+     * virtual mouse dragging both respond reliably.
      */
     public static void renderAndDragOnPause(GuiGraphics graphics, int screenW, int screenH, int mouseX, int mouseY) {
         FuyukiConfig cfg = FuyukiConfig.get();
@@ -62,13 +68,20 @@ public final class FuyukiHud {
         }
 
         Minecraft mc = Minecraft.getInstance();
-        // Clamp first so resizing the window never hides the counter off-screen.
         cfg.hudX = clamp(cfg.hudX, 0, Math.max(0, screenW - boxWidth));
         cfg.hudY = clamp(cfg.hudY, 0, Math.max(0, screenH - boxHeight));
 
-        boolean mouseDown = mc.mouseHandler.isLeftPressed();
-        boolean hovered = mouseX >= cfg.hudX && mouseX <= cfg.hudX + boxWidth
-                && mouseY >= cfg.hudY && mouseY <= cfg.hudY + boxHeight;
+        //? if >=1.21.9 {
+        /*long handle = mc.getWindow().handle();
+        *///?} else {
+        long handle = mc.getWindow().getWindow();
+        //?}
+        boolean mouseDown = mc.mouseHandler.isLeftPressed()
+                || GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+
+        int pad = 4;
+        boolean hovered = mouseX >= cfg.hudX - pad && mouseX <= cfg.hudX + boxWidth + pad
+                && mouseY >= cfg.hudY - pad && mouseY <= cfg.hudY + boxHeight + pad;
 
         if (mouseDown && !prevMouseDown && hovered) {
             dragging = true;
@@ -81,19 +94,32 @@ public final class FuyukiHud {
         prevMouseDown = mouseDown;
 
         if (dragging) {
-            int nx = mouseX - dragOffsetX;
-            int ny = mouseY - dragOffsetY;
-            nx = snap(nx, 6, screenW - boxWidth - 6, 8);
-            ny = snap(ny, 6, screenH - boxHeight - 6, 8);
+            int nx = snap(mouseX - dragOffsetX, 6, screenW - boxWidth - 6, 8);
+            int ny = snap(mouseY - dragOffsetY, 6, screenH - boxHeight - 6, 8);
             cfg.hudX = clamp(nx, 0, Math.max(0, screenW - boxWidth));
             cfg.hudY = clamp(ny, 0, Math.max(0, screenH - boxHeight));
         }
 
         drawBox(graphics, mc, cfg, true, hovered || dragging);
 
-        String hint = dragging ? "Release to save" : "Drag FPS HUD";
-        int hintY = cfg.hudY + boxHeight + 14 > screenH ? Math.max(2, cfg.hudY - 10) : cfg.hudY + boxHeight + 3;
+        String hint = dragging ? "Release to save" : "Hold & drag FPS HUD";
+        int hintY = cfg.hudY + boxHeight + 13 > screenH ? Math.max(2, cfg.hudY - 10) : cfg.hudY + boxHeight + 3;
         graphics.drawString(mc.font, hint, cfg.hudX, hintY, hovered || dragging ? ACCENT_COLOR : DIM_COLOR, false);
+    }
+
+    public static void snapCorner(int corner) {
+        Minecraft mc = Minecraft.getInstance();
+        int sw = mc.getWindow().getGuiScaledWidth();
+        int sh = mc.getWindow().getGuiScaledHeight();
+        FuyukiConfig cfg = FuyukiConfig.get();
+        switch (corner) {
+            case 0 -> { cfg.hudX = 6; cfg.hudY = 6; }
+            case 1 -> { cfg.hudX = Math.max(0, sw - boxWidth - 6); cfg.hudY = 6; }
+            case 2 -> { cfg.hudX = 6; cfg.hudY = Math.max(0, sh - boxHeight - 6); }
+            case 3 -> { cfg.hudX = Math.max(0, sw - boxWidth - 6); cfg.hudY = Math.max(0, sh - boxHeight - 6); }
+            default -> {}
+        }
+        FuyukiConfig.save();
     }
 
     public static void resetDragState() {
@@ -121,7 +147,7 @@ public final class FuyukiHud {
         }
 
         if (lastMetaBuildNs == 0L || now - lastMetaBuildNs >= 250_000_000L) {
-            rebuildMeta(cfg, font);
+            rebuildMeta(cfg);
             lastMetaBuildNs = now;
         }
 
@@ -145,7 +171,7 @@ public final class FuyukiHud {
         int y = cfg.hudY;
 
         graphics.fill(x, y, x + boxWidth, y + boxHeight, BG_COLOR);
-        int outline = highlight ? DRAG_BORDER : (pauseMode ? 0x99FB7185 : BORDER_COLOR);
+        int outline = highlight ? DRAG_BORDER : (pauseMode ? 0xAAFB7185 : BORDER_COLOR);
         graphics.fill(x, y, x + boxWidth, y + 1, outline);
         graphics.fill(x, y + boxHeight - 1, x + boxWidth, y + boxHeight, outline);
         graphics.fill(x, y, x + 2, y + boxHeight, ACCENT_COLOR);
@@ -172,7 +198,7 @@ public final class FuyukiHud {
         }
     }
 
-    private static void rebuildMeta(FuyukiConfig cfg, Font font) {
+    private static void rebuildMeta(FuyukiConfig cfg) {
         lineSub = cfg.hudShowOnePercentLow
                 ? "1% Low: " + FrameMetrics.onePercentLowFps + "  [" + cfg.preset.label + "]"
                 : "";

@@ -15,6 +15,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
 public final class FuyukiConfig {
+    public static final int UNLIMITED_FPS = 260;
+
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("fuyuki.json");
 
@@ -29,8 +31,8 @@ public final class FuyukiConfig {
     public boolean entityShadows = false;
     public boolean disableGlint = false;
     public boolean throttleAnimateTicks = true;
-    public boolean idleFpsLimit = true;
-    public int unfocusedFps = 15;
+    public boolean idleFpsLimit = false;
+    public int unfocusedFps = UNLIMITED_FPS;
 
     // Distance & wall occlusion culling
     public boolean occlusionCull = true;
@@ -39,6 +41,9 @@ public final class FuyukiConfig {
     public int entityMaxDistance = 48;
     public int itemEntityMaxDistance = 24;
     public int armorStandMaxDistance = 32;
+    public int displayMaxDistance = 32;
+    public boolean nameTagCull = true;
+    public int nameTagMaxDistance = 24;
     public boolean blockEntityDistanceCull = true;
     public int blockEntityMaxDistance = 48;
     public boolean signTextCull = true;
@@ -123,13 +128,16 @@ public final class FuyukiConfig {
                 disableGlint = false;
                 throttleAnimateTicks = false;
                 idleFpsLimit = false;
-                unfocusedFps = 60;
+                unfocusedFps = UNLIMITED_FPS;
                 occlusionCull = false;
                 cullPlayersBehindWalls = false;
                 entityDistanceCull = false;
                 entityMaxDistance = 128;
                 itemEntityMaxDistance = 64;
                 armorStandMaxDistance = 64;
+                displayMaxDistance = 128;
+                nameTagCull = false;
+                nameTagMaxDistance = 64;
                 blockEntityDistanceCull = false;
                 blockEntityMaxDistance = 128;
                 signTextCull = false;
@@ -156,7 +164,7 @@ public final class FuyukiConfig {
                 entityShadows = false;
                 disableGlint = false;
                 throttleAnimateTicks = true;
-                idleFpsLimit = true;
+                idleFpsLimit = !PlatformInfo.isMobileLauncher();
                 unfocusedFps = 15;
                 occlusionCull = true;
                 cullPlayersBehindWalls = false;
@@ -164,6 +172,9 @@ public final class FuyukiConfig {
                 entityMaxDistance = 48;
                 itemEntityMaxDistance = 24;
                 armorStandMaxDistance = 32;
+                displayMaxDistance = 32;
+                nameTagCull = true;
+                nameTagMaxDistance = 24;
                 blockEntityDistanceCull = true;
                 blockEntityMaxDistance = 48;
                 signTextCull = true;
@@ -190,7 +201,7 @@ public final class FuyukiConfig {
                 entityShadows = false;
                 disableGlint = true;
                 throttleAnimateTicks = true;
-                idleFpsLimit = true;
+                idleFpsLimit = !PlatformInfo.isMobileLauncher();
                 unfocusedFps = 20;
                 occlusionCull = true;
                 cullPlayersBehindWalls = false;
@@ -198,6 +209,9 @@ public final class FuyukiConfig {
                 entityMaxDistance = 40;
                 itemEntityMaxDistance = 18;
                 armorStandMaxDistance = 24;
+                displayMaxDistance = 24;
+                nameTagCull = true;
+                nameTagMaxDistance = 20;
                 blockEntityDistanceCull = true;
                 blockEntityMaxDistance = 36;
                 signTextCull = true;
@@ -224,14 +238,18 @@ public final class FuyukiConfig {
                 entityShadows = false;
                 disableGlint = true;
                 throttleAnimateTicks = true;
-                idleFpsLimit = true;
-                unfocusedFps = 10;
+                // Keep idle FPS limiter OFF on mobile launchers where window focus can flap.
+                idleFpsLimit = false;
+                unfocusedFps = UNLIMITED_FPS;
                 occlusionCull = true;
                 cullPlayersBehindWalls = false;
                 entityDistanceCull = true;
                 entityMaxDistance = 32;
                 itemEntityMaxDistance = 14;
                 armorStandMaxDistance = 18;
+                displayMaxDistance = 20;
+                nameTagCull = true;
+                nameTagMaxDistance = 16;
                 blockEntityDistanceCull = true;
                 blockEntityMaxDistance = 28;
                 signTextCull = true;
@@ -265,9 +283,11 @@ public final class FuyukiConfig {
         entityMaxDistance = clamp(entityMaxDistance, 12, 160);
         itemEntityMaxDistance = clamp(itemEntityMaxDistance, 6, 96);
         armorStandMaxDistance = clamp(armorStandMaxDistance, 8, 96);
+        displayMaxDistance = clamp(displayMaxDistance, 8, 128);
+        nameTagMaxDistance = clamp(nameTagMaxDistance, 6, 64);
         blockEntityMaxDistance = clamp(blockEntityMaxDistance, 12, 160);
         signTextMaxDistance = clamp(signTextMaxDistance, 4, 64);
-        unfocusedFps = clamp(unfocusedFps, 1, 60);
+        unfocusedFps = clamp(unfocusedFps, 10, UNLIMITED_FPS);
         maxParticles = clamp(maxParticles, 0, 8000);
         hudX = clamp(hudX, 0, 4096);
         hudY = clamp(hudY, 0, 4096);

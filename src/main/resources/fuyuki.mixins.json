@@ -20,12 +20,12 @@
     "LeavesBlockMixin",
     "MinecraftMixin",
     "MthMixin",
+    "NameTagCullMixin",
     "ParticleEngineMixin",
     "PauseScreenMixin",
     "SignTextCullMixin",
     "SkyMixin",
     "ToastMixin",
-    "VideoSettingsScreenMixin",
     "WeatherMixin"
   ],
   "injectors": {

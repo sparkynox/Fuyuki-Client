@@ -38,6 +38,7 @@ public final class FrameMetrics {
     private FrameMetrics() {}
 
     public static void recordFrameStart() {
+        OcclusionCuller.beginFrame();
         long now = System.nanoTime();
         if (lastFrameNs != 0L) {
             long dt = now - lastFrameNs;

@@ -1,6 +1,7 @@
 package dev.fuyuki.client.mixin;
 
 import dev.fuyuki.client.config.FuyukiConfig;
+import dev.fuyuki.client.core.PlatformInfo;
 import net.minecraft.client.Minecraft;
 //? if >=1.21.2 {
 /*import com.mojang.blaze3d.platform.FramerateLimitTracker;
@@ -16,7 +17,10 @@ public abstract class FramerateLimitMixin {
     @Inject(method = "getFramerateLimit", at = @At("HEAD"), cancellable = true)
     private void fuyuki$throttleUnfocused(CallbackInfoReturnable<Integer> cir) {
         FuyukiConfig cfg = FuyukiConfig.get();
-        if (cfg.idleFpsLimit && !Minecraft.getInstance().isWindowActive()) {
+        if (!cfg.idleFpsLimit || cfg.unfocusedFps >= FuyukiConfig.UNLIMITED_FPS || PlatformInfo.isMobileLauncher()) {
+            return;
+        }
+        if (!Minecraft.getInstance().isWindowActive()) {
             cir.setReturnValue(cfg.unfocusedFps);
         }
     }
@@ -27,7 +31,10 @@ public abstract class FramerateLimitMixin {
     @Inject(method = "getFramerateLimit", at = @At("HEAD"), cancellable = true)
     private void fuyuki$throttleUnfocused(CallbackInfoReturnable<Integer> cir) {
         FuyukiConfig cfg = FuyukiConfig.get();
-        if (cfg.idleFpsLimit && !((Minecraft) (Object) this).isWindowActive()) {
+        if (!cfg.idleFpsLimit || cfg.unfocusedFps >= FuyukiConfig.UNLIMITED_FPS || PlatformInfo.isMobileLauncher()) {
+            return;
+        }
+        if (!((Minecraft) (Object) this).isWindowActive()) {
             cir.setReturnValue(cfg.unfocusedFps);
         }
     }

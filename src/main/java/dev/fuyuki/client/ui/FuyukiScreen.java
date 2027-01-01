@@ -5,6 +5,7 @@ import dev.fuyuki.client.config.FuyukiConfig;
 import dev.fuyuki.client.config.Preset;
 import dev.fuyuki.client.core.Compat;
 import dev.fuyuki.client.core.PlatformInfo;
+import dev.fuyuki.client.hud.FuyukiHud;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -17,6 +18,9 @@ import java.util.function.IntSupplier;
 
 public final class FuyukiScreen extends Screen {
     private enum Tab { PERF, CULL, TRASH, HUD }
+
+    private static final int[] FPS_STEPS = {30, 60, 90, 120, 144, 165, 240, 260};
+    private static final int[] IDLE_STEPS = {10, 15, 20, 30, 60, 120, FuyukiConfig.UNLIMITED_FPS};
 
     private static final int BG_TOP = 0xDE0E0913;
     private static final int BG_BOTTOM = 0xEB1A101E;
@@ -41,7 +45,6 @@ public final class FuyukiScreen extends Screen {
         FuyukiConfig cfg = FuyukiConfig.get();
         int center = this.width / 2;
 
-        // Top tabs
         int tabW = 84;
         int tabGap = 6;
         int tabStart = center - ((tabW * 4 + tabGap * 3) / 2);
@@ -75,8 +78,22 @@ public final class FuyukiScreen extends Screen {
                 addToggle(right, y, colW, "Throttle AnimTick", () -> cfg.throttleAnimateTicks, v -> cfg.throttleAnimateTicks = v);
                 y += step;
 
-                addToggle(left, y, colW, "Idle FPS Cap", () -> cfg.idleFpsLimit, v -> cfg.idleFpsLimit = v);
-                addStepper(right, y, colW, "Unfocused FPS", 5, 60, 5, () -> cfg.unfocusedFps, v -> cfg.unfocusedFps = v);
+                addRenderableWidget(Button.builder(maxFpsLabel(), btn -> {
+                    int next = nextStep(FPS_STEPS, getGameFpsCap());
+                    if (this.minecraft != null) {
+                        this.minecraft.options.framerateLimit().set(next);
+                        this.minecraft.options.save();
+                    }
+                    btn.setMessage(maxFpsLabel());
+                }).bounds(left, y, colW, 20).build());
+
+                addRenderableWidget(Button.builder(idleFpsLabel(cfg), btn -> {
+                    cfg.unfocusedFps = nextStep(IDLE_STEPS, cfg.unfocusedFps);
+                    cfg.idleFpsLimit = cfg.unfocusedFps < FuyukiConfig.UNLIMITED_FPS;
+                    cfg.markCustom();
+                    FuyukiConfig.save();
+                    btn.setMessage(idleFpsLabel(cfg));
+                }).bounds(right, y, colW, 20).build());
                 y += step;
 
                 addRenderableWidget(Button.builder(
@@ -102,8 +119,8 @@ public final class FuyukiScreen extends Screen {
                 addStepper(right, y, colW, "Entity Dist", 12, 160, 8, () -> cfg.entityMaxDistance, v -> cfg.entityMaxDistance = v);
                 y += step;
 
-                addStepper(left, y, colW, "Item Dist", 6, 96, 6, () -> cfg.itemEntityMaxDistance, v -> cfg.itemEntityMaxDistance = v);
-                addStepper(right, y, colW, "Stand Dist", 8, 96, 8, () -> cfg.armorStandMaxDistance, v -> cfg.armorStandMaxDistance = v);
+                addStepper(left, y, colW, "Display Dist", 8, 128, 8, () -> cfg.displayMaxDistance, v -> cfg.displayMaxDistance = v);
+                addToggle(right, y, colW, "NameTag Cull", () -> cfg.nameTagCull, v -> cfg.nameTagCull = v);
                 y += step;
 
                 addToggle(left, y, colW, "BlockEntity Cull", () -> cfg.blockEntityDistanceCull, v -> cfg.blockEntityDistanceCull = v);
@@ -163,11 +180,21 @@ public final class FuyukiScreen extends Screen {
                 y += step;
 
                 addToggle(left, y, colW, "Show Cull/Occ", () -> cfg.hudShowCullCounts, v -> cfg.hudShowCullCounts = v);
-                addRenderableWidget(Button.builder(Component.literal("Reset HUD Corner"), b -> {
-                    cfg.hudX = 6;
-                    cfg.hudY = 6;
-                    FuyukiConfig.save();
-                    flash("HUD moved back to top-left");
+                addRenderableWidget(Button.builder(Component.literal("Top-Left / Right"), b -> {
+                    int target = cfg.hudX < 100 ? 1 : 0;
+                    FuyukiHud.snapCorner(target);
+                    flash(target == 1 ? "HUD snapped Top-Right" : "HUD snapped Top-Left");
+                }).bounds(right, y, colW, 20).build());
+                y += step;
+
+                addRenderableWidget(Button.builder(Component.literal("Bot-Left"), b -> {
+                    FuyukiHud.snapCorner(2);
+                    flash("HUD snapped Bottom-Left");
+                }).bounds(left, y, colW, 20).build());
+
+                addRenderableWidget(Button.builder(Component.literal("Bot-Right"), b -> {
+                    FuyukiHud.snapCorner(3);
+                    flash("HUD snapped Bottom-Right");
                 }).bounds(right, y, colW, 20).build());
                 y += step;
 
@@ -189,6 +216,29 @@ public final class FuyukiScreen extends Screen {
 
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
                 .bounds(center - 60, this.height - 28, 120, 20).build());
+    }
+
+    private int getGameFpsCap() {
+        return this.minecraft != null ? this.minecraft.options.framerateLimit().get() : FuyukiConfig.UNLIMITED_FPS;
+    }
+
+    private Component maxFpsLabel() {
+        int val = getGameFpsCap();
+        return Component.literal("Max FPS: " + (val >= FuyukiConfig.UNLIMITED_FPS ? "Unlimited" : val));
+    }
+
+    private static Component idleFpsLabel(FuyukiConfig cfg) {
+        if (!cfg.idleFpsLimit || cfg.unfocusedFps >= FuyukiConfig.UNLIMITED_FPS) {
+            return Component.literal("Idle FPS: Unlimited");
+        }
+        return Component.literal("Idle FPS: " + cfg.unfocusedFps);
+    }
+
+    private static int nextStep(int[] steps, int current) {
+        for (int s : steps) {
+            if (s > current) return s;
+        }
+        return steps[0];
     }
 
     private Component tabLabel(String name, Tab target) {
@@ -247,7 +297,6 @@ public final class FuyukiScreen extends Screen {
         graphics.fill(panelX, 70, panelX + panelW, 71, ACCENT);
         graphics.fill(panelX, 225, panelX + panelW, 226, CRIMSON);
 
-        // Header mascot badge PNG + sakura icons
         int headerLeft = this.width / 2 - 126;
         UiAssets.drawTexture(graphics, UiAssets.MASCOT_BADGE, headerLeft, 6, 34, 34);
         UiAssets.drawTexture(graphics, UiAssets.SAKURA_ICON, this.width / 2 + 112, 11, 14, 14);
@@ -260,7 +309,7 @@ public final class FuyukiScreen extends Screen {
         if (!flashMsg.isEmpty() && System.nanoTime() < flashUntilNs) {
             graphics.drawCenteredString(this.font, flashMsg, this.width / 2, this.height - 42, ACCENT);
         } else {
-            graphics.drawCenteredString(this.font, "Press Esc in-game to drag FPS HUD  |  Right Shift menu", this.width / 2, this.height - 42, TEXT_MUTED);
+            graphics.drawCenteredString(this.font, "Esc pause menu: Fuyuki button & drag FPS HUD", this.width / 2, this.height - 42, TEXT_MUTED);
         }
 
         super.render(graphics, mouseX, mouseY, partialTick);

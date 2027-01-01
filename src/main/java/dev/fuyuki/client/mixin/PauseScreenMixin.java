@@ -21,12 +21,12 @@ public abstract class PauseScreenMixin extends Screen {
     @Inject(method = "init", at = @At("TAIL"))
     private void fuyuki$addPauseButton(CallbackInfo ci) {
         this.addRenderableWidget(
-                Button.builder(Component.literal("Fuyuki"), b -> {
+                Button.builder(Component.literal("Fuyuki Client"), b -> {
                     FuyukiHud.resetDragState();
                     if (this.minecraft != null) {
                         this.minecraft.setScreen(new FuyukiScreen(this));
                     }
-                }).bounds(this.width - 66, 6, 60, 20).build()
+                }).bounds(this.width - 96, 6, 90, 20).build()
         );
     }
 

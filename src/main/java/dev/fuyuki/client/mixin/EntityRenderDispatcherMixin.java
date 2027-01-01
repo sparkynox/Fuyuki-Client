@@ -6,6 +6,7 @@ import dev.fuyuki.client.core.FrameMetrics;
 import dev.fuyuki.client.core.OcclusionCuller;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -56,6 +57,9 @@ public abstract class EntityRenderDispatcherMixin {
 
     @Unique
     private static double fuyuki$limitFor(Entity entity, FuyukiConfig cfg) {
+        if (entity instanceof Display) {
+            return cfg.displayMaxDistance;
+        }
         if (entity instanceof ItemEntity || entity instanceof ExperienceOrb) {
             return cfg.itemEntityMaxDistance;
         }
