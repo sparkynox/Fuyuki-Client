@@ -16,7 +16,7 @@ public final class OcclusionCuller {
     private static final int CACHE_SIZE = 1024;
     private static final int CACHE_MASK = CACHE_SIZE - 1;
     private static final long TTL_NS = 120_000_000L;
-    private static final int MAX_RAYS_PER_FRAME = 10;
+    private static final int MAX_RAYS_PER_FRAME = 4;
     private static final double MIN_CULL_DIST_SQ = 25.0; // Never occlude within 5 blocks.
     private static final double MAX_RAY_DIST = 56.0;
 
@@ -32,6 +32,13 @@ public final class OcclusionCuller {
 
     public static void beginFrame() {
         raysLeftThisFrame = MAX_RAYS_PER_FRAME;
+    }
+
+    public static void clearCache() {
+        for (int i = 0; i < CACHE_SIZE; i++) {
+            EXPIRES[i] = 0L;
+            HIDDEN[i] = 0;
+        }
     }
 
     public static boolean isEntityHidden(Entity entity, double camX, double camY, double camZ) {

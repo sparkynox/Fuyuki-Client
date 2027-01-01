@@ -4,8 +4,10 @@
   "plugin": "dev.fuyuki.client.FuyukiMixinPlugin",
   "compatibilityLevel": "${java}",
   "client": [
+    "BannerCullMixin",
     "BeaconBeamMixin",
     "BlockEntityRenderDispatcherMixin",
+    "ChunkPanThrottleMixin",
     "ClientLevelMixin",
     "ClientTelemetryManagerMixin",
     "CloudsMixin",
@@ -20,12 +22,14 @@
     "LeavesBlockMixin",
     "MinecraftMixin",
     "MthMixin",
+    "MusicManagerMixin",
     "NameTagCullMixin",
     "ParticleEngineMixin",
     "PauseScreenMixin",
     "SignTextCullMixin",
     "SkyMixin",
     "ToastMixin",
+    "ViewBobMixin",
     "WeatherMixin"
   ],
   "injectors": {

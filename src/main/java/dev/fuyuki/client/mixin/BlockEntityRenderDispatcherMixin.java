@@ -69,7 +69,7 @@ public abstract class BlockEntityRenderDispatcherMixin {
             double dx = (pos.getX() + 0.5) - camPos.x;
             double dy = (pos.getY() + 0.5) - camPos.y;
             double dz = (pos.getZ() + 0.5) - camPos.z;
-            double maxDist = cfg.blockEntityMaxDistance;
+            double maxDist = dev.fuyuki.client.core.DynamicStabilizer.effectiveDistance(cfg.blockEntityMaxDistance);
             if (dx * dx + dy * dy + dz * dz > maxDist * maxDist) {
                 FrameMetrics.markBlockEntityCulled();
                 return true;

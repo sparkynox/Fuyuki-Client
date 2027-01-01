@@ -9,21 +9,27 @@ import net.minecraft.client.gui.GuiGraphics;
 import org.lwjgl.glfw.GLFW;
 
 public final class FuyukiHud {
-    private static final int BG_COLOR = 0xBC110D17;
+    private static final int BG_COLOR = 0x9C0D0814;
+    private static final int GLASS_TOP = 0x30FFFFFF;
     private static final int BORDER_COLOR = 0x55FB7185;
     private static final int DRAG_BORDER = 0xFFFB7185;
     private static final int ACCENT_COLOR = 0xFFFB7185;
     private static final int ROSE_SOFT = 0xFFFDA4AF;
     private static final int TEXT_COLOR = 0xFFFCE7F3;
-    private static final int DIM_COLOR = 0xFFB8A9BA;
+    private static final int DIM_COLOR = 0xFFC5B6C8;
+    private static final int PING_GOOD = 0xFF6EE7B7;
+    private static final int PING_WARN = 0xFFFCD34D;
+    private static final int PING_BAD = 0xFFFB7185;
 
     private static long lastMetaBuildNs;
     private static long lastFpsBuildNs;
     private static String lineMain = "Fuyuki";
+    private static String linePing = "";
+    private static int pingColor = PING_GOOD;
     private static String lineSub = "";
     private static String lineMem = "";
     private static String lineCull = "";
-    private static int boxWidth = 104;
+    private static int boxWidth = 108;
     private static int boxHeight = 24;
 
     private static boolean dragging;
@@ -54,11 +60,6 @@ public final class FuyukiHud {
         drawBox(graphics, mc, cfg, false, false);
     }
 
-    /**
-     * Renders and handles drag-and-drop on PauseScreen (Disconnect / Save & Quit menu).
-     * Polls both GLFW button state and Minecraft mouseHandler so PC mice and Pojav/Mojo
-     * virtual mouse dragging both respond reliably.
-     */
     public static void renderAndDragOnPause(GuiGraphics graphics, int screenW, int screenH, int mouseX, int mouseY) {
         FuyukiConfig cfg = FuyukiConfig.get();
         if (!cfg.showHud) {
@@ -79,7 +80,7 @@ public final class FuyukiHud {
         boolean mouseDown = mc.mouseHandler.isLeftPressed()
                 || GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
 
-        int pad = 4;
+        int pad = 6;
         boolean hovered = mouseX >= cfg.hudX - pad && mouseX <= cfg.hudX + boxWidth + pad
                 && mouseY >= cfg.hudY - pad && mouseY <= cfg.hudY + boxHeight + pad;
 
@@ -161,7 +162,8 @@ public final class FuyukiHud {
         boxHeight = Math.max(minH, lines * 10 + 7);
         int textX = cfg.hudX + 6 + iconPad;
 
-        int maxW = font.width(lineMain);
+        int mainRowW = font.width(lineMain) + (linePing.isEmpty() ? 0 : font.width(linePing) + 8);
+        int maxW = mainRowW;
         if (!lineSub.isEmpty()) maxW = Math.max(maxW, font.width(lineSub));
         if (!lineMem.isEmpty()) maxW = Math.max(maxW, font.width(lineMem));
         if (!lineCull.isEmpty()) maxW = Math.max(maxW, font.width(lineCull));
@@ -171,11 +173,10 @@ public final class FuyukiHud {
         int y = cfg.hudY;
 
         graphics.fill(x, y, x + boxWidth, y + boxHeight, BG_COLOR);
-        int outline = highlight ? DRAG_BORDER : (pauseMode ? 0xAAFB7185 : BORDER_COLOR);
-        graphics.fill(x, y, x + boxWidth, y + 1, outline);
-        graphics.fill(x, y + boxHeight - 1, x + boxWidth, y + boxHeight, outline);
+        graphics.fill(x, y, x + boxWidth, y + 1, highlight ? DRAG_BORDER : GLASS_TOP);
+        graphics.fill(x, y + boxHeight - 1, x + boxWidth, y + boxHeight, highlight ? DRAG_BORDER : (pauseMode ? 0xAAFB7185 : BORDER_COLOR));
         graphics.fill(x, y, x + 2, y + boxHeight, ACCENT_COLOR);
-        graphics.fill(x + boxWidth - 1, y, x + boxWidth, y + boxHeight, outline);
+        graphics.fill(x + boxWidth - 1, y, x + boxWidth, y + boxHeight, highlight ? DRAG_BORDER : BORDER_COLOR);
 
         if (cfg.hudShowIcon) {
             int iconY = y + (boxHeight - 16) / 2;
@@ -184,6 +185,9 @@ public final class FuyukiHud {
 
         int ty = y + 4;
         graphics.drawString(font, lineMain, textX, ty, TEXT_COLOR, false);
+        if (!linePing.isEmpty()) {
+            graphics.drawString(font, linePing, textX + font.width(lineMain) + 8, ty, pingColor, false);
+        }
         ty += 10;
         if (!lineSub.isEmpty()) {
             graphics.drawString(font, lineSub, textX, ty, ROSE_SOFT, false);
@@ -199,6 +203,18 @@ public final class FuyukiHud {
     }
 
     private static void rebuildMeta(FuyukiConfig cfg) {
+        if (cfg.hudShowPing) {
+            if (FrameMetrics.pingMs >= 0) {
+                linePing = FrameMetrics.pingMs + "ms";
+                pingColor = FrameMetrics.pingMs < 80 ? PING_GOOD : (FrameMetrics.pingMs < 160 ? PING_WARN : PING_BAD);
+            } else {
+                linePing = "SP";
+                pingColor = DIM_COLOR;
+            }
+        } else {
+            linePing = "";
+        }
+
         lineSub = cfg.hudShowOnePercentLow
                 ? "1% Low: " + FrameMetrics.onePercentLowFps + "  [" + cfg.preset.label + "]"
                 : "";

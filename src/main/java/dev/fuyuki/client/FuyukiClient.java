@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 
 public final class FuyukiClient implements ClientModInitializer {
     public static final String MOD_ID = "fuyuki";
-    public static final String VERSION = /*$ mod_version*/ "1.2.0";
+    public static final String VERSION = /*$ mod_version*/ "1.3.0";
     public static final Logger LOG = LoggerFactory.getLogger("Fuyuki");
 
     @Override

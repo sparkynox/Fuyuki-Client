@@ -10,7 +10,8 @@ public final class TrashRules {
 
     public static boolean shouldDropParticle(ParticleOptions options, int activeCount) {
         FuyukiConfig cfg = FuyukiConfig.get();
-        if (cfg.maxParticles <= 0 || activeCount >= cfg.maxParticles) {
+        int cap = DynamicStabilizer.effectiveParticleCap(cfg.maxParticles);
+        if (cap <= 0 || activeCount >= cap) {
             return true;
         }
 

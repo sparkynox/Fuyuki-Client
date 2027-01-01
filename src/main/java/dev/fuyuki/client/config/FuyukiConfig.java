@@ -24,15 +24,24 @@ public final class FuyukiConfig {
 
     public Preset preset = Preset.BALANCED;
 
-    // Performance & math
+    // Performance & stability
     public boolean fastMath = true;
     public boolean fastFontCache = true;
+    public boolean dynamicStabilizer = true;
+    public boolean chunkPanThrottle = true;
+    public boolean throttleAnimateTicks = true;
+    public boolean disableMusicTick = true;
+    public boolean idleFpsLimit = false;
+    public int unfocusedFps = UNLIMITED_FPS;
+
+    // Custom rendering cuts
     public boolean cullLeaves = true;
     public boolean entityShadows = false;
     public boolean disableGlint = false;
-    public boolean throttleAnimateTicks = true;
-    public boolean idleFpsLimit = false;
-    public int unfocusedFps = UNLIMITED_FPS;
+    public boolean fastItems = true;
+    public boolean disableViewBob = false;
+    public boolean decorCull = true;
+    public int decorMaxDistance = 28;
 
     // Distance & wall occlusion culling
     public boolean occlusionCull = true;
@@ -69,6 +78,7 @@ public final class FuyukiConfig {
     public boolean showHud = true;
     public boolean hudRealTimeFps = true;
     public boolean hudShowIcon = true;
+    public boolean hudShowPing = true;
     public boolean hudShowFrameTime = true;
     public boolean hudShowOnePercentLow = true;
     public boolean hudShowMemory = true;
@@ -123,12 +133,19 @@ public final class FuyukiConfig {
             case VANILLA -> {
                 fastMath = false;
                 fastFontCache = false;
+                dynamicStabilizer = false;
+                chunkPanThrottle = false;
+                throttleAnimateTicks = false;
+                disableMusicTick = false;
+                idleFpsLimit = false;
+                unfocusedFps = UNLIMITED_FPS;
                 cullLeaves = false;
                 entityShadows = true;
                 disableGlint = false;
-                throttleAnimateTicks = false;
-                idleFpsLimit = false;
-                unfocusedFps = UNLIMITED_FPS;
+                fastItems = false;
+                disableViewBob = false;
+                decorCull = false;
+                decorMaxDistance = 96;
                 occlusionCull = false;
                 cullPlayersBehindWalls = false;
                 entityDistanceCull = false;
@@ -160,12 +177,19 @@ public final class FuyukiConfig {
             case BALANCED -> {
                 fastMath = true;
                 fastFontCache = true;
+                dynamicStabilizer = true;
+                chunkPanThrottle = true;
+                throttleAnimateTicks = true;
+                disableMusicTick = true;
+                idleFpsLimit = false;
+                unfocusedFps = UNLIMITED_FPS;
                 cullLeaves = true;
                 entityShadows = false;
                 disableGlint = false;
-                throttleAnimateTicks = true;
-                idleFpsLimit = !PlatformInfo.isMobileLauncher();
-                unfocusedFps = 15;
+                fastItems = true;
+                disableViewBob = false;
+                decorCull = true;
+                decorMaxDistance = 28;
                 occlusionCull = true;
                 cullPlayersBehindWalls = false;
                 entityDistanceCull = true;
@@ -197,12 +221,19 @@ public final class FuyukiConfig {
             case COMPETITIVE -> {
                 fastMath = true;
                 fastFontCache = true;
+                dynamicStabilizer = true;
+                chunkPanThrottle = true;
+                throttleAnimateTicks = true;
+                disableMusicTick = true;
+                idleFpsLimit = false;
+                unfocusedFps = UNLIMITED_FPS;
                 cullLeaves = true;
                 entityShadows = false;
                 disableGlint = true;
-                throttleAnimateTicks = true;
-                idleFpsLimit = !PlatformInfo.isMobileLauncher();
-                unfocusedFps = 20;
+                fastItems = true;
+                disableViewBob = true;
+                decorCull = true;
+                decorMaxDistance = 22;
                 occlusionCull = true;
                 cullPlayersBehindWalls = false;
                 entityDistanceCull = true;
@@ -234,28 +265,34 @@ public final class FuyukiConfig {
             case POTATO -> {
                 fastMath = true;
                 fastFontCache = true;
+                dynamicStabilizer = true;
+                chunkPanThrottle = true;
+                throttleAnimateTicks = true;
+                disableMusicTick = true;
+                idleFpsLimit = false;
+                unfocusedFps = UNLIMITED_FPS;
                 cullLeaves = true;
                 entityShadows = false;
                 disableGlint = true;
-                throttleAnimateTicks = true;
-                // Keep idle FPS limiter OFF on mobile launchers where window focus can flap.
-                idleFpsLimit = false;
-                unfocusedFps = UNLIMITED_FPS;
+                fastItems = true;
+                disableViewBob = true;
+                decorCull = true;
+                decorMaxDistance = 16;
                 occlusionCull = true;
                 cullPlayersBehindWalls = false;
                 entityDistanceCull = true;
-                entityMaxDistance = 32;
-                itemEntityMaxDistance = 14;
-                armorStandMaxDistance = 18;
-                displayMaxDistance = 20;
+                entityMaxDistance = 30;
+                itemEntityMaxDistance = 12;
+                armorStandMaxDistance = 16;
+                displayMaxDistance = 18;
                 nameTagCull = true;
-                nameTagMaxDistance = 16;
+                nameTagMaxDistance = 14;
                 blockEntityDistanceCull = true;
-                blockEntityMaxDistance = 28;
+                blockEntityMaxDistance = 24;
                 signTextCull = true;
                 signTextMaxDistance = 10;
                 hideBeaconBeams = true;
-                maxParticles = 120;
+                maxParticles = 100;
                 dropWeatherParticles = true;
                 dropSmokeParticles = true;
                 dropExplosionParticles = true;
@@ -286,6 +323,7 @@ public final class FuyukiConfig {
         displayMaxDistance = clamp(displayMaxDistance, 8, 128);
         nameTagMaxDistance = clamp(nameTagMaxDistance, 6, 64);
         blockEntityMaxDistance = clamp(blockEntityMaxDistance, 12, 160);
+        decorMaxDistance = clamp(decorMaxDistance, 8, 96);
         signTextMaxDistance = clamp(signTextMaxDistance, 4, 64);
         unfocusedFps = clamp(unfocusedFps, 10, UNLIMITED_FPS);
         maxParticles = clamp(maxParticles, 0, 8000);

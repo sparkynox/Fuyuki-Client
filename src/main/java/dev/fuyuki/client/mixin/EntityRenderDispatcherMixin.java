@@ -58,14 +58,14 @@ public abstract class EntityRenderDispatcherMixin {
     @Unique
     private static double fuyuki$limitFor(Entity entity, FuyukiConfig cfg) {
         if (entity instanceof Display) {
-            return cfg.displayMaxDistance;
+            return dev.fuyuki.client.core.DynamicStabilizer.effectiveDistance(cfg.displayMaxDistance);
         }
         if (entity instanceof ItemEntity || entity instanceof ExperienceOrb) {
-            return cfg.itemEntityMaxDistance;
+            return dev.fuyuki.client.core.DynamicStabilizer.effectiveDistance(cfg.itemEntityMaxDistance);
         }
         if (entity instanceof ArmorStand || entity instanceof ItemFrame) {
-            return cfg.armorStandMaxDistance;
+            return dev.fuyuki.client.core.DynamicStabilizer.effectiveDistance(cfg.armorStandMaxDistance);
         }
-        return cfg.entityMaxDistance;
+        return dev.fuyuki.client.core.DynamicStabilizer.effectiveDistance(cfg.entityMaxDistance);
     }
 }

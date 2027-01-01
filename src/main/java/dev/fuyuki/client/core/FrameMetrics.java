@@ -1,5 +1,9 @@
 package dev.fuyuki.client.core;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+
 import java.util.Arrays;
 
 public final class FrameMetrics {
@@ -14,6 +18,7 @@ public final class FrameMetrics {
 
     private static int frameAccum;
     private static long lastStatUpdateNs;
+    private static long lastPingUpdateNs;
 
     private static int entitiesCulledTick;
     private static int entitiesOccludedTick;
@@ -26,6 +31,7 @@ public final class FrameMetrics {
     public static int fps;
     public static int onePercentLowFps;
     public static float avgFrameMs;
+    public static int pingMs = -1; // -1 = singleplayer / unavailable
     public static int memUsedMb;
     public static int memMaxMb;
     public static int lastEntitiesCulled;
@@ -48,13 +54,18 @@ public final class FrameMetrics {
                 if (count < SAMPLE_SIZE) count++;
 
                 double ms = dt / 1_000_000.0;
-                // Responsive EMA so real-time FPS reacts immediately without jittering wildly.
                 smoothedFrameMs = smoothedFrameMs * 0.8 + ms * 0.2;
                 realTimeFps = smoothedFrameMs > 0.01 ? (int) Math.round(1000.0 / smoothedFrameMs) : 0;
+                DynamicStabilizer.update(smoothedFrameMs);
             }
         }
         lastFrameNs = now;
         frameAccum++;
+
+        if (lastPingUpdateNs == 0L || now - lastPingUpdateNs >= 500_000_000L) {
+            updatePing();
+            lastPingUpdateNs = now;
+        }
 
         if (lastStatUpdateNs == 0L) {
             lastStatUpdateNs = now;
@@ -99,6 +110,25 @@ public final class FrameMetrics {
         blockEntitiesCulledTick = 0;
         blockEntitiesOccludedTick = 0;
         blockEntitiesDrawnTick = 0;
+    }
+
+    public static double smoothedFrameMs() {
+        return smoothedFrameMs;
+    }
+
+    private static void updatePing() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.isLocalServer()) {
+            pingMs = -1;
+            return;
+        }
+        ClientPacketListener conn = mc.getConnection();
+        if (conn == null) {
+            pingMs = -1;
+            return;
+        }
+        PlayerInfo info = conn.getPlayerInfo(mc.player.getUUID());
+        pingMs = info != null ? Math.max(0, info.getLatency()) : -1;
     }
 
     public static void markEntityDrawn() {
