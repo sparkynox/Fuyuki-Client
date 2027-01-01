@@ -10,19 +10,38 @@ import net.minecraft.client.GraphicsStatus;
 //?}
 
 /**
- * One-click tune for the heaviest vanilla rendering & RAM knobs (biome blend, mipmaps,
- * chunk upload priority, AO, clouds, and Unlimited FPS).
+ * One-click tune for the heaviest vanilla rendering & RAM knobs plus Fuyuki ultra toggles.
  */
 public final class VideoBoost {
     private VideoBoost() {}
 
     public static void applyMaxBoost() {
+        FuyukiConfig cfg = FuyukiConfig.get();
+        cfg.lazyLunoEngine = true;
+        cfg.dynamicStabilizer = true;
+        cfg.chunkPanThrottle = true;
+        cfg.disableParticles = true;
+        cfg.disableAnimations = true;
+        cfg.disableGlint = true;
+        cfg.hideBeaconBeams = true;
+        cfg.disableWeatherRender = true;
+        cfg.disableClouds = true;
+        cfg.disableSkyExtras = true;
+        cfg.disableMusicTick = true;
+        cfg.throttleAnimateTicks = true;
+        cfg.cullLeaves = true;
+        cfg.entityShadows = false;
+        cfg.disableTerrainFog = true;
+        cfg.decorCull = true;
+        cfg.signTextCull = true;
+        cfg.nameTagCull = true;
+        cfg.idleFpsLimit = false;
+        cfg.unfocusedFps = FuyukiConfig.UNLIMITED_FPS;
+        FuyukiConfig.save();
+
         Minecraft mc = Minecraft.getInstance();
         Options opts = mc.options;
-
-        // Biome blend 5x5 -> 1x1 dramatically speeds up chunk meshing while moving.
         opts.biomeBlendRadius().set(0);
-        // Mipmap 0 slashes VRAM, texture atlas RAM, and mobile GPU bandwidth.
         opts.mipmapLevels().set(0);
         opts.ambientOcclusion().set(false);
         opts.cloudStatus().set(CloudStatus.OFF);
@@ -49,6 +68,7 @@ public final class VideoBoost {
 
     public static void trimMemory() {
         OcclusionCuller.clearCache();
+        LazyLunoEngine.resetCounters();
         System.gc();
     }
 }

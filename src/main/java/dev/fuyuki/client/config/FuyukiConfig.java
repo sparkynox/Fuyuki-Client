@@ -24,7 +24,8 @@ public final class FuyukiConfig {
 
     public Preset preset = Preset.BALANCED;
 
-    // Performance & stability
+    // Performance, stability & LazyLuno engine
+    public boolean lazyLunoEngine = true;
     public boolean fastMath = true;
     public boolean fastFontCache = true;
     public boolean dynamicStabilizer = true;
@@ -34,7 +35,9 @@ public final class FuyukiConfig {
     public boolean idleFpsLimit = false;
     public int unfocusedFps = UNLIMITED_FPS;
 
-    // Custom rendering cuts
+    // Custom rendering & visuals
+    public boolean fullBright = false;
+    public boolean disableAnimations = false;
     public boolean cullLeaves = true;
     public boolean entityShadows = false;
     public boolean disableGlint = false;
@@ -59,7 +62,8 @@ public final class FuyukiConfig {
     public int signTextMaxDistance = 16;
     public boolean hideBeaconBeams = false;
 
-    // Trash & clutter removal
+    // Trash, particles & clutter removal
+    public boolean disableParticles = false;
     public int maxParticles = 600;
     public boolean dropWeatherParticles = true;
     public boolean dropSmokeParticles = true;
@@ -131,6 +135,7 @@ public final class FuyukiConfig {
         this.preset = target;
         switch (target) {
             case VANILLA -> {
+                lazyLunoEngine = false;
                 fastMath = false;
                 fastFontCache = false;
                 dynamicStabilizer = false;
@@ -139,6 +144,8 @@ public final class FuyukiConfig {
                 disableMusicTick = false;
                 idleFpsLimit = false;
                 unfocusedFps = UNLIMITED_FPS;
+                fullBright = false;
+                disableAnimations = false;
                 cullLeaves = false;
                 entityShadows = true;
                 disableGlint = false;
@@ -160,6 +167,7 @@ public final class FuyukiConfig {
                 signTextCull = false;
                 signTextMaxDistance = 64;
                 hideBeaconBeams = false;
+                disableParticles = false;
                 maxParticles = 4000;
                 dropWeatherParticles = false;
                 dropSmokeParticles = false;
@@ -175,6 +183,7 @@ public final class FuyukiConfig {
                 disableRecipeToasts = false;
             }
             case BALANCED -> {
+                lazyLunoEngine = true;
                 fastMath = true;
                 fastFontCache = true;
                 dynamicStabilizer = true;
@@ -183,6 +192,8 @@ public final class FuyukiConfig {
                 disableMusicTick = true;
                 idleFpsLimit = false;
                 unfocusedFps = UNLIMITED_FPS;
+                fullBright = false;
+                disableAnimations = false;
                 cullLeaves = true;
                 entityShadows = false;
                 disableGlint = false;
@@ -204,6 +215,7 @@ public final class FuyukiConfig {
                 signTextCull = true;
                 signTextMaxDistance = 16;
                 hideBeaconBeams = false;
+                disableParticles = false;
                 maxParticles = 600;
                 dropWeatherParticles = true;
                 dropSmokeParticles = true;
@@ -219,6 +231,7 @@ public final class FuyukiConfig {
                 disableRecipeToasts = true;
             }
             case COMPETITIVE -> {
+                lazyLunoEngine = true;
                 fastMath = true;
                 fastFontCache = true;
                 dynamicStabilizer = true;
@@ -227,6 +240,8 @@ public final class FuyukiConfig {
                 disableMusicTick = true;
                 idleFpsLimit = false;
                 unfocusedFps = UNLIMITED_FPS;
+                fullBright = true;
+                disableAnimations = true;
                 cullLeaves = true;
                 entityShadows = false;
                 disableGlint = true;
@@ -248,7 +263,8 @@ public final class FuyukiConfig {
                 signTextCull = true;
                 signTextMaxDistance = 12;
                 hideBeaconBeams = true;
-                maxParticles = 280;
+                disableParticles = false;
+                maxParticles = 240;
                 dropWeatherParticles = true;
                 dropSmokeParticles = true;
                 dropExplosionParticles = true;
@@ -263,6 +279,7 @@ public final class FuyukiConfig {
                 disableRecipeToasts = true;
             }
             case POTATO -> {
+                lazyLunoEngine = true;
                 fastMath = true;
                 fastFontCache = true;
                 dynamicStabilizer = true;
@@ -271,6 +288,8 @@ public final class FuyukiConfig {
                 disableMusicTick = true;
                 idleFpsLimit = false;
                 unfocusedFps = UNLIMITED_FPS;
+                fullBright = false;
+                disableAnimations = true;
                 cullLeaves = true;
                 entityShadows = false;
                 disableGlint = true;
@@ -281,18 +300,19 @@ public final class FuyukiConfig {
                 occlusionCull = true;
                 cullPlayersBehindWalls = false;
                 entityDistanceCull = true;
-                entityMaxDistance = 30;
+                entityMaxDistance = 28;
                 itemEntityMaxDistance = 12;
                 armorStandMaxDistance = 16;
-                displayMaxDistance = 18;
+                displayMaxDistance = 16;
                 nameTagCull = true;
                 nameTagMaxDistance = 14;
                 blockEntityDistanceCull = true;
-                blockEntityMaxDistance = 24;
+                blockEntityMaxDistance = 22;
                 signTextCull = true;
-                signTextMaxDistance = 10;
+                signTextMaxDistance = 8;
                 hideBeaconBeams = true;
-                maxParticles = 100;
+                disableParticles = true;
+                maxParticles = 0;
                 dropWeatherParticles = true;
                 dropSmokeParticles = true;
                 dropExplosionParticles = true;

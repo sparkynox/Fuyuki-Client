@@ -21,7 +21,12 @@ public abstract class ClientLevelMixin {
             int bx, int by, int bz, int range, RandomSource random, Block block, BlockPos.MutableBlockPos pos,
             CallbackInfo ci
     ) {
-        if (!FuyukiConfig.get().throttleAnimateTicks) return;
+        FuyukiConfig cfg = FuyukiConfig.get();
+        if (cfg.disableAnimations) {
+            ci.cancel();
+            return;
+        }
+        if (!cfg.throttleAnimateTicks) return;
         // Skip 3 out of 4 random ambient block checks — large CPU win in busy bases.
         if ((fuyuki$animStep++ & 3) != 0) {
             ci.cancel();

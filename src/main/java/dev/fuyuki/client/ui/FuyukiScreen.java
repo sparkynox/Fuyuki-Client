@@ -108,12 +108,12 @@ public final class FuyukiScreen extends Screen {
 
         switch (tab) {
             case PERF -> {
-                addToggle(left, y, colW, rowH, "Fast Math", () -> cfg.fastMath, v -> cfg.fastMath = v);
-                addToggle(right, y, colW, rowH, "Font Width Cache", () -> cfg.fastFontCache, v -> cfg.fastFontCache = v);
+                addToggle(left, y, colW, rowH, "LazyLuno Engine", () -> cfg.lazyLunoEngine, v -> cfg.lazyLunoEngine = v);
+                addToggle(right, y, colW, rowH, "Dynamic Stabilizer", () -> cfg.dynamicStabilizer, v -> cfg.dynamicStabilizer = v);
                 y += step;
 
-                addToggle(left, y, colW, rowH, "Dynamic Stabilizer", () -> cfg.dynamicStabilizer, v -> cfg.dynamicStabilizer = v);
-                addToggle(right, y, colW, rowH, "Pan Chunk Throttle", () -> cfg.chunkPanThrottle, v -> cfg.chunkPanThrottle = v);
+                addToggle(left, y, colW, rowH, "Fast Math", () -> cfg.fastMath, v -> cfg.fastMath = v);
+                addToggle(right, y, colW, rowH, "Font Width Cache", () -> cfg.fastFontCache, v -> cfg.fastFontCache = v);
                 y += step;
 
                 addToggle(left, y, colW, rowH, "Throttle AnimTick", () -> cfg.throttleAnimateTicks, v -> cfg.throttleAnimateTicks = v);
@@ -147,10 +147,15 @@ public final class FuyukiScreen extends Screen {
 
                 addAction(right, y, colW, rowH, "Max Boost Video", true, () -> {
                     VideoBoost.applyMaxBoost();
-                    flash("Biome 0, Mipmap 0, AO off, Unlimited FPS");
+                    flash("LazyLuno + Biome 0 + Mipmap 0 + Unlimited");
+                    rebuildLayout();
                 });
             }
             case RENDER -> {
+                addToggle(left, y, colW, rowH, "Full Bright (Gamma)", () -> cfg.fullBright, v -> cfg.fullBright = v);
+                addToggle(right, y, colW, rowH, "Disable Animations", () -> cfg.disableAnimations, v -> cfg.disableAnimations = v);
+                y += step;
+
                 addToggle(left, y, colW, rowH, "Cull Inner Leaves", () -> cfg.cullLeaves, v -> cfg.cullLeaves = v);
                 addToggle(right, y, colW, rowH, "Entity Shadows", () -> cfg.entityShadows, v -> cfg.entityShadows = v);
                 y += step;
@@ -165,10 +170,6 @@ public final class FuyukiScreen extends Screen {
 
                 addSlider(left, y, colW, rowH, "Decor Dist", 8, 96, () -> cfg.decorMaxDistance, v -> cfg.decorMaxDistance = v);
                 addToggle(right, y, colW, rowH, "Terrain Fog Off", () -> cfg.disableTerrainFog, v -> cfg.disableTerrainFog = v);
-                y += step;
-
-                addToggle(left, y, colW, rowH, "Hide Rain/Snow", () -> cfg.disableWeatherRender, v -> cfg.disableWeatherRender = v);
-                addToggle(right, y, colW, rowH, "Hide Clouds", () -> cfg.disableClouds, v -> cfg.disableClouds = v);
             }
             case CULL -> {
                 addToggle(left, y, colW, rowH, "Wall Occlusion", () -> cfg.occlusionCull, v -> cfg.occlusionCull = v);
@@ -191,31 +192,26 @@ public final class FuyukiScreen extends Screen {
                 addSlider(right, y, colW, rowH, "Sign Dist", 4, 64, () -> cfg.signTextMaxDistance, v -> cfg.signTextMaxDistance = v);
             }
             case TRASH -> {
-                addSlider(left, y, colW, rowH, "Max Particles", 0, 2000, () -> cfg.maxParticles, v -> cfg.maxParticles = v);
-                addToggle(right, y, colW, rowH, "Drop Weather Fx", () -> cfg.dropWeatherParticles, v -> cfg.dropWeatherParticles = v);
+                addToggle(left, y, colW, rowH, "Disable Particles", () -> cfg.disableParticles, v -> cfg.disableParticles = v);
+                addSlider(right, y, colW, rowH, "Max Particles", 0, 2000, () -> cfg.maxParticles, v -> cfg.maxParticles = v);
                 y += step;
 
-                addToggle(left, y, colW, rowH, "Drop Smoke Fx", () -> cfg.dropSmokeParticles, v -> cfg.dropSmokeParticles = v);
-                addToggle(right, y, colW, rowH, "Drop Ambient Fx", () -> cfg.dropAmbientParticles, v -> cfg.dropAmbientParticles = v);
+                addToggle(left, y, colW, rowH, "Drop Weather Fx", () -> cfg.dropWeatherParticles, v -> cfg.dropWeatherParticles = v);
+                addToggle(right, y, colW, rowH, "Drop Smoke Fx", () -> cfg.dropSmokeParticles, v -> cfg.dropSmokeParticles = v);
                 y += step;
 
-                addToggle(left, y, colW, rowH, "Drop Break Fx", () -> cfg.dropBreakParticles, v -> cfg.dropBreakParticles = v);
-                addToggle(right, y, colW, rowH, "Drop Explosion Fx", () -> cfg.dropExplosionParticles, v -> cfg.dropExplosionParticles = v);
+                addToggle(left, y, colW, rowH, "Drop Ambient Fx", () -> cfg.dropAmbientParticles, v -> cfg.dropAmbientParticles = v);
+                addToggle(right, y, colW, rowH, "Drop Break Fx", () -> cfg.dropBreakParticles, v -> cfg.dropBreakParticles = v);
+                y += step;
+
+                addToggle(left, y, colW, rowH, "Hide Rain/Snow", () -> cfg.disableWeatherRender, v -> cfg.disableWeatherRender = v);
+                addToggle(right, y, colW, rowH, "Hide Clouds", () -> cfg.disableClouds, v -> cfg.disableClouds = v);
                 y += step;
 
                 addToggle(left, y, colW, rowH, "Hide Sky Stars", () -> cfg.disableSkyExtras, v -> cfg.disableSkyExtras = v);
-                addToggle(right, y, colW, rowH, "No Telemetry", () -> cfg.disableTelemetry, v -> cfg.disableTelemetry = v);
-                y += step;
-
-                addToggle(left, y, colW, rowH, "No Spam Toasts", () -> cfg.disableRecipeToasts, v -> {
+                addToggle(right, y, colW, rowH, "No Spam Toasts", () -> cfg.disableRecipeToasts, v -> {
                     cfg.disableRecipeToasts = v;
                     cfg.disableTutorialToasts = v;
-                });
-                addAction(right, y, colW, rowH, "Pojav / Potato", true, () -> {
-                    cfg.applyPreset(Preset.POTATO);
-                    FuyukiConfig.save();
-                    flash("Applied Pojav / Potato preset");
-                    rebuildLayout();
                 });
             }
             case HUD -> {
@@ -300,7 +296,7 @@ public final class FuyukiScreen extends Screen {
         String env = PlatformInfo.isMobileLauncher() ? "Pojav" : "PC";
         int curFps = FrameMetrics.realTimeFps > 0 ? FrameMetrics.realTimeFps : FrameMetrics.fps;
         String ping = FrameMetrics.pingMs >= 0 ? FrameMetrics.pingMs + "ms" : "SP";
-        String meta = env + "  •  " + curFps + " FPS  •  " + ping + "  •  " + FrameMetrics.memUsedMb + "MB";
+        String meta = env + " • " + curFps + " FPS • " + ping + " • " + FrameMetrics.memUsedMb + "MB • LL:" + dev.fuyuki.client.core.LazyLunoEngine.savedStalls;
         graphics.drawString(this.font, meta, px + 50, py + 23, TEXT_MUTED, false);
 
         if (Compat.hasAnyOverlap()) {
